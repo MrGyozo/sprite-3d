@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Sprite → 3D Stúdió</title>
+
+  <!-- 3D előnézet (ujjal forgatható .glb megjelenítő) -->
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
+  <!-- ZIP csomagoló a tömeges PNG letöltéshez -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+  <!-- Three.js + GLTFExporter a helyi, ingyenes 2.5D .glb exporthoz -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #273549;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #22c55e;
+      --primary-dark: #16a34a;
+      --accent: #38bdf8;
+      --purple: #a855f7;
+      --border: #334155;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 40px;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+
+    .upload-box {
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      border: 2px dashed var(--primary);
+      border-radius: 16px;
+      padding: 24px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.12s;
+    }
+
+    .upload-box:active { transform: scale(0.98); }
+
+    .upload-btn {
+      display: inline-block;
+      background: var(--primary);
+      color: #052e16;
+      font-weight: 700;
+      font-size: 1rem;
+      padding: 12px 20px;
+      border-radius: 12px;
+      margin-top: 8px;
+    }
+
+    details.settings {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-top: 12px;
+      padding: 12px 14px;
+    }
+
+    details.settings summary {
+      font-weight: 600;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .setting-row {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.9rem;
+    }
+
+    input[type="text"], input[type="password"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    input[type="range"] { width: 100%; accent-color: var(--primary); }
+
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      color: var(--text);
+      background: var(--card-2);
+    }
+
+    .btn:active { opacity: 0.85; }
+    .btn-green { background: var(--primary); color: #052e16; }
+    .btn-blue { background: var(--accent); color: #082f49; }
+    .btn-purple { background: var(--purple); color: #ffffff; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .item-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .checkerboard {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 10px;
+      background-color: #1e293b;
+      background-image:
+        linear-gradient(45deg, #293548 25%, transparent 25%),
+        linear-gradient(-45deg, #293548 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #293548 75%),
+        linear-gradient(-45deg, transparent 75%, #293548 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .checkerboard img {
+      max-width: 92%;
+      max-height: 92%;
+      object-fit: contain;
+    }
+
+    .item-title {
+      font-size: 0.82rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .card-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .status-text {
+      font-size: 0.78rem;
+      color: var(--accent);
+      text-align: center;
+      min-height: 16px;
+    }
+
+    /* 3D Előnézet modális ablak */
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(2, 6, 23, 0.9);
+      flex-direction: column;
+      padding: 16px;
+    }
+
+    .modal.open { display: flex; }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 10px;
+    }
+
+    model-viewer {
+      width: 100%;
+      flex: 1;
+      background: #1e293b;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+    }
+
+    .hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🎮 Sprite → 3D Stúdió</h1>
+  <span id="countBadge" style="font-size:0.85rem; color:var(--muted);">0 elem</span>
+</header>
+
+<div class="container">
+  <label class="upload-box" for="fileInput">
+    <div style="font-size:2rem;">🖼️</div>
+    <div style="font-weight:600; margin-top:4px;">Zöld hátteres karakter- vagy bútorlap feltöltése</div>
+    <div class="hint">Egyszerre több képet is kijelölhetsz a telefonodról</div>
+    <div class="upload-btn">📷 Képek kiválasztása</div>
+    <input id="fileInput" type="file" accept="image/*" multiple hidden />
+  </label>
+
+  <details class="settings">
+    <summary>⚙️ Beállítások & 3D AI API kulcs <span>▼</span></summary>
+
+    <div class="setting-row">
+      <label>Zöld háttér érzékenység: <b id="tolVal">85</b></label>
+      <input id="greenTolerance" type="range" min="40" max="150" value="85" />
+      <span class="hint">Ha a zöld keretből marad valami, húzd lejjebb (pl. 70). Ha a zöldes ruhába belevág, húzd feljebb (pl. 100).</span>
+    </div>
+
+    <div class="setting-row">
+      <label style="display:flex; align-items:center; gap:8px;">
+        <input id="ignoreBadge" type="checkbox" checked style="width:18px; height:18px;" />
+        Bal felső sárga sorszám ("1", "2") kihagyása
+      </label>
+    </div>
+
+    <hr style="border:0; border-top:1px solid var(--border); width:100%; margin:12px 0;" />
+
+    <div class="setting-row">
+      <label><b>fal.ai API kulcs</b> (opcionális – valódi 360°-os AI 3D-hez):</label>
+      <input id="falKey" type="password" placeholder="key_id:key_secret..." />
+      <span class="hint">A kulcs csak a telefonod böngészőjében tárolódik (localStorage).</span>
+    </div>
+
+    <div class="setting-row">
+      <label>3D AI Modell:</label>
+      <select id="aiModel">
+        <option value="fal-ai/hunyuan3d-v3/image-to-3d">Hunyuan3D v3 (ajánlott karakterekhez)</option>
+        <option value="tripo3d/tripo/v2.5/image-to-3d">Tripo3D v2.5 (gyors, tiszta háló)</option>
+      </select>
+    </div>
+  </details>
+
+  <div class="toolbar" id="bulkToolbar" style="display:none;">
+    <button class="btn btn-green" id="downloadZipBtn">📦 Összes kivágott PNG (.zip)</button>
+  </div>
+
+  <div class="grid" id="resultsGrid"></div>
+</div>
+
+<!-- 3D Előnézet Ablak -->
+<div class="modal" id="viewerModal">
+  <div class="modal-header">
+    <strong id="modalTitle">3D Modell előnézet</strong>
+    <div style="display:flex; gap:8px;">
+      <a id="modalDownloadBtn" class="btn btn-green" download="modell.glb">⬇️ .GLB mentése</a>
+      <button class="btn" id="closeModalBtn">✕ Bezárás</button>
+    </div>
+  </div>
+  <model-viewer id="modelViewer" camera-controls auto-rotate shadow-intensity="1" touch-action="pan-y"></model-viewer>
+</div>
+
+<script type="module">
+  import * as THREE from 'three';
+  import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+
+  const fileInput = document.getElementById('fileInput');
+  const resultsGrid = document.getElementById('resultsGrid');
+  const bulkToolbar = document.getElementById('bulkToolbar');
+  const downloadZipBtn = document.getElementById('downloadZipBtn');
+  const countBadge = document.getElementById('countBadge');
+  const greenTolerance = document.getElementById('greenTolerance');
+  const tolVal = document.getElementById('tolVal');
+  const ignoreBadge = document.getElementById('ignoreBadge');
+  const falKeyInput = document.getElementById('falKey');
+  const aiModelSelect = document.getElementById('aiModel');
+
+  const viewerModal = document.getElementById('viewerModal');
+  const modelViewer = document.getElementById('modelViewer');
+  const modalTitle = document.getElementById('modalTitle');
+  const modalDownloadBtn = document.getElementById('modalDownloadBtn');
+  const closeModalBtn = document.getElementById('closeModalBtn');
+
+  // Mentett API kulcs betöltése
+  falKeyInput.value = localStorage.getItem('fal_api_key') || '';
+  falKeyInput.addEventListener('input', () => {
+    localStorage.setItem('fal_api_key', falKeyInput.value.trim());
+  });
+
+  greenTolerance.addEventListener('input', () => {
+    tolVal.textContent = greenTolerance.value;
+    if (loadedFiles.length > 0) processAllFiles();
+  });
+
+  ignoreBadge.addEventListener('change', () => {
+    if (loadedFiles.length > 0) processAllFiles();
+  });
+
+  closeModalBtn.addEventListener('click', () => {
+    viewerModal.classList.remove('open');
+  });
+
+  let loadedFiles = [];
+  let slicedItems = [];
+
+  fileInput.addEventListener('change', (e) => {
+    loadedFiles = Array.from(e.target.files || []);
+    if (loadedFiles.length > 0) processAllFiles();
+  });
+
+  async function processAllFiles() {
+    resultsGrid.innerHTML = '';
+    slicedItems = [];
+    countBadge.textContent = 'Feldolgozás...';
+
+    for (let fIdx = 0; fIdx < loadedFiles.length; fIdx++) {
+      const img = await loadImage(loadedFiles[fIdx]);
+      const items = sliceSheet(img, `lap${fIdx + 1}`);
+      slicedItems.push(...items);
+    }
+
+    countBadge.textContent = `${slicedItems.length} elem`;
+    bulkToolbar.style.display = slicedItems.length > 0 ? 'flex' : 'none';
+    renderCards();
+  }
+
+  function loadImage(file) {
+    return new Promise((resolve) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        resolve(img);
+      };
+      img.src = url;
+    });
+  }
+
+  function sliceSheet(img, prefix) {
+    const w = img.naturalWidth;
+    const h = img.naturalHeight;
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+
+    const imgData = ctx.getImageData(0, 0, w, h);
+    const data = imgData.data;
+    const tol = parseInt(greenTolerance.value, 10);
+
+    // 1. Zöld háttér eltávolítása + kontúr menti zöld él-szűrés (despill)
+    const fg = new Uint8Array(w * h);
+    for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+      const r = data[i];
+      const g = data[i + 1];
+      const b = data[i + 2];
+      const maxRB = Math.max(r, b);
+      const greenExcess = g - maxRB;
+
+      if (greenExcess > tol && g > 110) {
+        data[i + 3] = 0;
+        fg[p] = 0;
+      } else {
+        fg[p] = 1;
+        // Enyhe zöld él-semlegesítés
+        if (greenExcess > tol * 0.45) {
+          data[i + 1] = maxRB;
+        }
+      }
+    }
+    ctx.putImageData(imgData, 0, 0);
+
+    // 2. Gyors összefüggő elem keresés (skálázott maszkon)
+    const scale = Math.min(1, 600 / Math.max(w, h));
+    const sw = Math.max(1, Math.round(w * scale));
+    const sh = Math.max(1, Math.round(h * scale));
+    const mask = new Uint8Array(sw * sh);
+
+    // Kis tágítás (dilate), hogy a közeli részletek egyben maradjanak
+    const radius = 3;
+    for (let sy = 0; sy < sh; sy++) {
+      const oy = Math.min(h - 1, Math.floor(sy / scale));
+      for (let sx = 0; sx < sw; sx++) {
+        const ox = Math.min(w - 1, Math.floor(sx / scale));
+        if (fg[oy * w + ox]) {
+          for (let dy = -radius; dy <= radius; dy++) {
+            const ny = sy + dy;
+            if (ny < 0 || ny >= sh) continue;
+            for (let dx = -radius; dx <= radius; dx++) {
+              const nx = sx + dx;
+              if (nx >= 0 && nx < sw) mask[ny * sw + nx] = 1;
+            }
+          }
+        }
+      }
+    }
+
+    const visited = new Uint8Array(sw * sh);
+    const boxes = [];
+    const minArea = sw * sh * 0.006;
+    const queue = new Int32Array(sw * sh);
+
+    for (let y = 0; y < sh; y++) {
+      for (let x = 0; x < sw; x++) {
+        const start = y * sw + x;
+        if (!mask[start] || visited[start]) continue;
+
+        let head = 0, tail = 0;
+        queue[tail++] = start;
+        visited[start] = 1;
+
+        let minX = x, maxX = x, minY = y, maxY = y, area = 0;
+
+        while (head < tail) {
+          const idx = queue[head++];
+          const cx = idx % sw;
+          const cy = (idx - cx) / sw;
+          area++;
+          if (cx < minX) minX = cx;
+          if (cx > maxX) maxX = cx;
+          if (cy < minY) minY = cy;
+          if (cy > maxY) maxY = cy;
+
+          for (let dy = -1; dy <= 1; dy++) {
+            const ny = cy + dy;
+            if (ny < 0 || ny >= sh) continue;
+            for (let dx = -1; dx <= 1; dx++) {
+              const nx = cx + dx;
+              if (nx < 0 || nx >= sw) continue;
+              const nIdx = ny * sw + nx;
+              if (mask[nIdx] && !visited[nIdx]) {
+                visited[nIdx] = 1;
+                queue[tail++] = nIdx;
+              }
+            }
+          }
+        }
+
+        if (area < minArea) continue;
+
+        // Bal felső sarokban lévő sárga sorszám szűrése
+        if (ignoreBadge.checked && minX < sw * 0.15 && minY < sh * 0.15 && area < sw * sh * 0.035) {
+          continue;
+        }
+
+        boxes.push({
+          x: Math.floor(minX / scale),
+          y: Math.floor(minY / scale),
+          w: Math.ceil((maxX - minX + 1) / scale),
+          h: Math.ceil((maxY - minY + 1) / scale)
+        });
+      }
+    }
+
+    // Rendezés balról jobbra, fentről lefelé
+    boxes.sort((a, b) => {
+      const rowA = Math.floor(a.y / (h / 3));
+      const rowB = Math.floor(b.y / (h / 3));
+      return rowA !== rowB ? rowA - rowB : a.x - b.x;
+    });
+
+    // Négyzetes PNG vászonra vágás (12% margóval a 3D AI-hoz)
+    return boxes.map((box, idx) => {
+      const pad = Math.round(Math.max(box.w, box.h) * 0.04);
+      const sx = Math.max(0, box.x - pad);
+      const sy = Math.max(0, box.y - pad);
+      const sw2 = Math.min(w - sx, box.w + pad * 2);
+      const sh2 = Math.min(h - sy, box.h + pad * 2);
+
+      const side = Math.round(Math.max(sw2, sh2) * 1.24);
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = side;
+      outCanvas.height = side;
+      const octx = outCanvas.getContext('2d');
+      const ox = Math.floor((side - sw2) / 2);
+      const oy = Math.floor((side - sh2) / 2);
+      octx.drawImage(canvas, sx, sy, sw2, sh2, ox, oy, sw2, sh2);
+
+      return {
+        name: `${prefix}_elem_${String(idx + 1).padStart(2, '0')}`,
+        canvas: outCanvas,
+        dataUrl: outCanvas.toDataURL('image/png')
+      };
+    });
+  }
+
+  function renderCards() {
+    resultsGrid.innerHTML = '';
+    slicedItems.forEach((item) => {
+      const card = document.createElement('div');
+      card.className = 'item-card';
+
+      card.innerHTML = `
+        <div class="checkerboard">
+          <img src="${item.dataUrl}" alt="${item.name}" />
+        </div>
+        <div class="item-title">
+          <span>${item.name}.png</span>
+          <span>${item.canvas.width}×${item.canvas.height}</span>
+        </div>
+        <div class="card-actions">
+          <a class="btn" href="${item.dataUrl}" download="${item.name}.png">⬇️ Tiszta PNG</a>
+          <button class="btn btn-blue btn-25d">⚡ Gyors 2.5D .GLB</button>
+          <button class="btn btn-purple btn-ai3d">🤖 AI 3D .GLB (360°)</button>
+          <div class="status-text"></div>
+        </div>
+      `;
+
+      const statusEl = card.querySelector('.status-text');
+      const btn25d = card.querySelector('.btn-25d');
+      const btnAi3d = card.querySelector('.btn-ai3d');
+
+      // Helyi, azonnali 2.5D .glb export
+      btn25d.addEventListener('click', async () => {
+        btn25d.disabled = true;
+        statusEl.textContent = '2.5D .glb építése...';
+        try {
+          const glbUrl = await buildLocal25DGlb(item.canvas);
+          openViewer(`${item.name}_25d.glb`, glbUrl);
+          statusEl.textContent = 'Kész!';
+        } catch (err) {
+          statusEl.textContent = 'Hiba: ' + err.message;
+        } finally {
+          btn25d.disabled = false;
+        }
+      });
+
+      // Valódi 360°-os AI 3D generálás fal.ai-n keresztül
+      btnAi3d.addEventListener('click', async () => {
+        const key = falKeyInput.value.trim();
+        if (!key) {
+          alert('Nyisd le fent a "⚙️ Beállítások & 3D AI API kulcs" menüt, és írd be a fal.ai API kulcsodat!');
+          return;
+        }
+        btnAi3d.disabled = true;
+        statusEl.textContent = 'Küldés az AI-nak...';
+        try {
+          const glbBlobUrl = await generateFal3D(item.dataUrl, key, aiModelSelect.value, (msg) => {
+            statusEl.textContent = msg;
+          });
+          openViewer(`${item.name}_ai3d.glb`, glbBlobUrl);
+          statusEl.textContent = '3D modell kész!';
+        } catch (err) {
+          statusEl.textContent = 'Hiba: ' + err.message;
+        } finally {
+          btnAi3d.disabled = false;
+        }
+      });
+
+      resultsGrid.appendChild(card);
+    });
+  }
+
+  function openViewer(filename, blobUrl) {
+    modalTitle.textContent = filename;
+    modalDownloadBtn.href = blobUrl;
+    modalDownloadBtn.download = filename;
+    modelViewer.src = blobUrl;
+    viewerModal.classList.add('open');
+  }
+
+  // Tömbösített ZIP letöltés
+  downloadZipBtn.addEventListener('click', async () => {
+    const zip = new JSZip();
+    for (const item of slicedItems) {
+      const base64 = item.dataUrl.split(',')[1];
+      zip.file(`${item.name}.png`, base64, { base64: true });
+    }
+    const blob = await zip.generateAsync({ type: 'blob' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'kivagott_jatekelemek.zip';
+    a.click();
+  });
+
+  // Helyi 2.5D voxelesített / domború .glb készítő (Three.js)
+  function buildLocal25DGlb(sourceCanvas) {
+    return new Promise((resolve, reject) => {
+      const res = 96;
+      const small = document.createElement('canvas');
+      small.width = res;
+      small.height = res;
+      const sctx = small.getContext('2d');
+      sctx.drawImage(sourceCanvas, 0, 0, res, res);
+      const pixels = sctx.getImageData(0, 0, res, res).data;
+
+      const positions = [];
+      const colors = [];
+   
