@@ -1,644 +1,269 @@
- 
 <!DOCTYPE html>
 <html lang="hu">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0f172a" />
-  <title>Sprite → 3D Stúdió</title>
-  <style>
-    :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --card-2: #273549;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --primary: #22c55e;
-      --accent: #38bdf8;
-      --purple: #a855f7;
-      --border: #334155;
-    }
-
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      padding-bottom: 50px;
-    }
-
-    header {
-      background: #0b1120;
-      border-bottom: 1px solid var(--border);
-      padding: 12px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    header h1 {
-      margin: 0;
-      font-size: 1.1rem;
-    }
-
-    .container {
-      max-width: 760px;
-      margin: 0 auto;
-      padding: 12px;
-    }
-
-    .box {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 16px;
-    }
-
-    .step-title {
-      font-weight: 700;
-      font-size: 1rem;
-      margin-bottom: 8px;
-    }
-
-    /* Natív, jól látható Android fájlválasztó */
-    input[type="file"] {
-      display: block;
-      width: 100%;
-      padding: 12px;
-      background: #0f172a;
-      border: 2px dashed var(--accent);
-      border-radius: 12px;
-      color: var(--text);
-      font-size: 0.95rem;
-    }
-
-    input[type="file"]::file-selector-button {
-      background: var(--accent);
-      color: #082f49;
-      border: none;
-      border-radius: 8px;
-      padding: 10px 14px;
-      font-weight: 800;
-      margin-right: 10px;
-      cursor: pointer;
-    }
-
-    .big-action-btn {
-      display: block;
-      width: 100%;
-      margin-top: 12px;
-      padding: 15px 18px;
-      border: none;
-      border-radius: 12px;
-      background: var(--primary);
-      color: #052e16;
-      font-weight: 800;
-      font-size: 1.08rem;
-      cursor: pointer;
-    }
-
-    .big-action-btn:active {
-      opacity: 0.85;
-    }
-
-    .status-bar {
-      margin-top: 12px;
-      padding: 12px;
-      border-radius: 12px;
-      background: #172554;
-      border: 1px solid #3b82f6;
-      color: #dbeafe;
-      font-size: 0.9rem;
-      font-weight: 600;
-      line-height: 1.4;
-    }
-
-    .toolbar {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-top: 12px;
-    }
-
-    .btn {
-      border: none;
-      border-radius: 10px;
-      padding: 11px 12px;
-      font-weight: 700;
-      font-size: 0.86rem;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      text-decoration: none;
-      color: var(--text);
-      background: var(--card-2);
-    }
-
-    .btn-green { background: var(--primary); color: #052e16; }
-    .btn-blue { background: var(--accent); color: #082f49; }
-    .btn-purple { background: var(--purple); color: #ffffff; }
-
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-      gap: 12px;
-      margin-top: 14px;
-    }
-
-    .item-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .checkerboard {
-      width: 100%;
-      aspect-ratio: 1 / 1;
-      border-radius: 10px;
-      background-color: #1e293b;
-      background-image:
-        linear-gradient(45deg, #293548 25%, transparent 25%),
-        linear-gradient(-45deg, #293548 25%, transparent 25%),
-        linear-gradient(45deg, transparent 75%, #293548 75%),
-        linear-gradient(-45deg, transparent 75%, #293548 75%);
-      background-size: 16px 16px;
-      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-    }
-
-    .checkerboard img {
-      max-width: 92%;
-      max-height: 92%;
-      object-fit: contain;
-    }
-
-    .item-title {
-      font-size: 0.78rem;
-      color: var(--muted);
-      display: flex;
-      justify-content: space-between;
-    }
-
-    .card-actions {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .card-msg {
-      font-size: 0.78rem;
-      color: var(--accent);
-      text-align: center;
-      min-height: 15px;
-    }
-
-    details.settings {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      margin-top: 18px;
-      padding: 12px 14px;
-    }
-
-    details.settings summary {
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .setting-row {
-      margin-top: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      font-size: 0.88rem;
-    }
-
-    input[type="password"], select {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      font-size: 0.95rem;
-    }
-
-    input[type="range"] { width: 100%; accent-color: var(--primary); }
-    .hint { font-size: 0.78rem; color: var(--muted); line-height: 1.4; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sprite 3D</title>
+<style>
+  body { margin:0; font-family:sans-serif; background:#0f172a; color:#f8fafc; padding:14px; }
+  .box { background:#1e293b; border:1px solid #334155; border-radius:14px; padding:14px; margin-bottom:12px; }
+  input[type=file] { width:100%; padding:10px; background:#0f172a; color:#fff; border:2px dashed #38bdf8; border-radius:10px; box-sizing:border-box; }
+  .go { width:100%; margin-top:10px; padding:14px; border:none; border-radius:10px; background:#22c55e; color:#052e16; font-weight:800; font-size:16px; }
+  .msg { background:#172554; border:1px solid #3b82f6; padding:10px; border-radius:10px; font-size:14px; margin-bottom:12px; }
+  .links { display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap; }
+  .links a { flex:1; text-align:center; padding:10px; border-radius:10px; background:#7c3aed; color:#fff; text-decoration:none; font-weight:700; font-size:13px; }
+  .grid { display:grid; grid-template-columns:repeat(2, 1fr); gap:10px; }
+  .card { background:#1e293b; border:1px solid #334155; border-radius:12px; padding:8px; text-align:center; }
+  .card img { width:100%; aspect-ratio:1/1; object-fit:contain; background:#0f172a; border-radius:8px; }
+  .btn { display:block; width:100%; margin-top:6px; padding:9px 6px; border:none; border-radius:8px; font-weight:700; font-size:13px; text-decoration:none; box-sizing:border-box; }
+  .png { background:#22c55e; color:#052e16; }
+  .glb { background:#38bdf8; color:#082f49; }
+</style>
 </head>
 <body>
 
-<header>
-  <h1>🎮 Sprite → 3D Stúdió</h1>
-  <span id="countBadge" style="font-size:0.85rem; color:var(--primary); font-weight:700;">0 elem</span>
-</header>
-
-<div class="container">
-  <div class="box">
-    <div class="step-title">1. Válaszd ki a zöld hátteres képet:</div>
-    <input id="fileInput" type="file" accept="image/*" multiple onchange="startProcess()" />
-
-    <button type="button" class="big-action-btn" onclick="startProcess()">
-      ⚡ KÉSZÍTÉS / FELDOLGOZÁS
-    </button>
+<div class="box">
+  <div style="font-weight:700; margin-bottom:8px;">1. Zold hatteres kep kivalasztasa:</div>
+  <input type="file" id="inp" accept="image/*" multiple>
+  <button type="button" class="go" id="runBtn">KESZITES / FELDOLGOZAS</button>
+  <div style="margin-top:10px; font-size:13px; color:#94a3b8;">
+    Zold erzekenyseg: <b id="tv">85</b>
+    <input type="range" id="tol" min="40" max="150" value="85" style="width:100%;">
   </div>
-
-  <div class="status-bar" id="statusBar">
-    Válassz ki egy képet fent, majd nyomj a zöld <b>KÉSZÍTÉS / FELDOLGOZÁS</b> gombra!
-  </div>
-
-  <div class="toolbar" id="aiLinks" style="display:none;">
-    <a class="btn btn-purple" href="https://studio.tripo3d.ai/" target="_blank" rel="noopener">🌐 Tripo3D (valódi 360° AI 3D)</a>
-    <a class="btn btn-blue" href="https://huggingface.co/spaces/tencent/Hunyuan3D-2" target="_blank" rel="noopener">🌐 Hunyuan3D (ingyenes 3D AI)</a>
-  </div>
-
-  <div class="grid" id="resultsGrid"></div>
-
-  <details class="settings">
-    <summary>⚙️ Finomhangolás & API kulcs (opcionális)</summary>
-
-    <div class="setting-row">
-      <label>Zöld háttér érzékenység: <b id="tolVal">85</b></label>
-      <input id="greenTolerance" type="range" min="40" max="150" value="85" oninput="updateTol()" />
-      <span class="hint">Ha marad zöld szegély, húzd lejjebb (70). Ha belevág a ruhába, húzd feljebb (100).</span>
-    </div>
-
-    <div class="setting-row">
-      <label style="display:flex; align-items:center; gap:8px;">
-        <input id="ignoreBadge" type="checkbox" checked onchange="startProcess()" style="width:18px; height:18px;" />
-        Bal felső sárga sorszám ("1", "2") kihagyása
-      </label>
-    </div>
-
-    <hr style="border:0; border-top:1px solid var(--border); width:100%; margin:10px 0;" />
-
-    <div class="setting-row">
-      <label><b>fal.ai API kulcs</b> (opcionális – közvetlen 360° AI 3D-hez):</label>
-      <input id="falKey" type="password" placeholder="key_id:key_secret..." oninput="saveKey()" />
-    </div>
-
-    <div class="setting-row">
-      <label>3D AI Modell (fal.ai kulccsal):</label>
-      <select id="aiModel">
-        <option value="fal-ai/hunyuan3d/v2">Hunyuan3D v2</option>
-        <option value="tripo3d/tripo/v2.5/image-to-3d">Tripo3D v2.5</option>
-      </select>
-    </div>
-  </details>
 </div>
 
+<div class="msg" id="st">Valassz kepet fent, majd nyomj a zold KESZITES gombra!</div>
+
+<div class="links" id="links" style="display:none;">
+  <a href="https://studio.tripo3d.ai/" target="_blank">Tripo3D (360° AI 3D)</a>
+  <a href="https://huggingface.co/spaces/tencent/Hunyuan3D-2" target="_blank" style="background:#0284c7;">Hunyuan3D (ingyenes)</a>
+</div>
+
+<div class="grid" id="grid"></div>
+
 <script>
-  let slicedItems = [];
+window.onerror = function(m) {
+  document.getElementById('st').textContent = 'Hiba: ' + m;
+};
 
-  const falKeyInput = document.getElementById('falKey');
-  falKeyInput.value = localStorage.getItem('fal_api_key') || '';
+var items = [];
+var inp = document.getElementById('inp');
+var st = document.getElementById('st');
+var tolEl = document.getElementById('tol');
 
-  function saveKey() {
-    localStorage.setItem('fal_api_key', falKeyInput.value.trim());
+tolEl.oninput = function() {
+  document.getElementById('tv').textContent = tolEl.value;
+  if (inp.files.length) runAll();
+};
+inp.onchange = runAll;
+document.getElementById('runBtn').onclick = runAll;
+
+function runAll() {
+  var files = inp.files;
+  if (!files || !files.length) {
+    st.textContent = 'Elobb valassz ki egy kepet fent!';
+    return;
   }
-
-  function setStatus(html) {
-    document.getElementById('statusBar').innerHTML = html;
-  }
-
-  function updateTol() {
-    document.getElementById('tolVal').textContent = document.getElementById('greenTolerance').value;
-    if (document.getElementById('fileInput').files.length > 0) {
-      startProcess();
-    }
-  }
-
-  async function startProcess() {
-    const input = document.getElementById('fileInput');
-    const files = Array.from(input.files || []);
-
-    if (files.length === 0) {
-      setStatus('⚠️ Még nincs kiválasztva kép! Koppints fent a <b>Fájlok kiválasztása</b> gombra, válaszd ki a képet, és utána nyomj a <b>KÉSZÍTÉS</b> gombra.');
+  st.textContent = 'Feldolgozas...';
+  items = [];
+  var idx = 0;
+  function next() {
+    if (idx >= files.length) {
+      render();
       return;
     }
+    var url = URL.createObjectURL(files[idx]);
+    var img = new Image();
+    img.onload = function() {
+      URL.revokeObjectURL(url);
+      slice(img, 'lap' + (idx + 1));
+      idx++;
+      next();
+    };
+    img.src = url;
+  }
+  next();
+}
 
-    setStatus('⏳ Feldolgozás folyamatban (' + files.length + ' kép)...');
-    document.getElementById('countBadge').textContent = 'Dolgozik...';
+function slice(img, prefix) {
+  var w = img.naturalWidth, h = img.naturalHeight;
+  var c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  var ctx = c.getContext('2d');
+  ctx.drawImage(img, 0, 0);
+  var id = ctx.getImageData(0, 0, w, h), d = id.data;
+  var tol = parseInt(tolEl.value, 10);
+  var fg = new Uint8Array(w * h);
 
-    try {
-      slicedItems = [];
-      for (let i = 0; i < files.length; i++) {
-        const img = await loadImageFile(files[i]);
-        const items = sliceSheet(img, 'lap' + (i + 1));
-        slicedItems.push(...items);
-      }
-
-      document.getElementById('countBadge').textContent = slicedItems.length + ' elem';
-      document.getElementById('aiLinks').style.display = slicedItems.length > 0 ? 'flex' : 'none';
-
-      if (slicedItems.length === 0) {
-        setStatus('⚠️ Nem találtam kivágható elemet a képen. Próbáld meg lejjebb húzni a zöld háttér érzékenységet a Beállításokban.');
-      } else {
-        setStatus('✅ Kész! <b>' + slicedItems.length + ' különálló elem</b> kivágva. Töltsd le PNG-ként vagy 3D (.GLB) modellként:');
-      }
-
-      renderCards();
-    } catch (err) {
-      setStatus('❌ Hiba történt: ' + err.message);
+  for (var i = 0, p = 0; i < d.length; i += 4, p++) {
+    var r = d[i], g = d[i+1], b = d[i+2], mx = r > b ? r : b, ex = g - mx;
+    if (d[i+3] < 40 || (ex > tol && g > 105)) {
+      d[i+3] = 0;
+    } else {
+      fg[p] = 1;
+      if (ex > tol * 0.45) d[i+1] = mx;
     }
   }
+  ctx.putImageData(id, 0, 0);
 
-  function loadImageFile(file) {
-    return new Promise((resolve, reject) => {
-      const url = URL.createObjectURL(file);
-      const img = new Image();
-      img.onload = () => {
-        URL.revokeObjectURL(url);
-        resolve(img);
-      };
-      img.onerror = () => reject(new Error('Nem sikerült beolvasni a képet.'));
-      img.src = url;
-    });
-  }
-
-  function sliceSheet(img, prefix) {
-    const w = img.naturalWidth;
-    const h = img.naturalHeight;
-    const canvas = document.createElement('canvas');
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = canvas.getContext('2d');
-    ctx.drawImage(img, 0, 0);
-
-    const imgData = ctx.getImageData(0, 0, w, h);
-    const data = imgData.data;
-    const tol = parseInt(document.getElementById('greenTolerance').value, 10);
-    const skipBadge = document.getElementById('ignoreBadge').checked;
-
-    const fg = new Uint8Array(w * h);
-    for (let i = 0, p = 0; i < data.length; i += 4, p++) {
-      const r = data[i];
-      const g = data[i + 1];
-      const b = data[i + 2];
-      const alpha = data[i + 3];
-      const maxRB = Math.max(r, b);
-      const greenExcess = g - maxRB;
-
-      if (alpha < 40 || (greenExcess > tol && g > 105)) {
-        data[i + 3] = 0;
-        fg[p] = 0;
-      } else {
-        fg[p] = 1;
-        if (greenExcess > tol * 0.45) {
-          data[i + 1] = maxRB;
-        }
-      }
-    }
-    ctx.putImageData(imgData, 0, 0);
-
-    const scale = Math.min(1, 500 / Math.max(w, h));
-    const sw = Math.max(1, Math.round(w * scale));
-    const sh = Math.max(1, Math.round(h * scale));
-    const mask = new Uint8Array(sw * sh);
-
-    const radius = 3;
-    for (let sy = 0; sy < sh; sy++) {
-      const oy = Math.min(h - 1, Math.floor(sy / scale));
-      for (let sx = 0; sx < sw; sx++) {
-        const ox = Math.min(w - 1, Math.floor(sx / scale));
-        if (fg[oy * w + ox]) {
-          for (let dy = -radius; dy <= radius; dy++) {
-            const ny = sy + dy;
-            if (ny < 0 || ny >= sh) continue;
-            for (let dx = -radius; dx <= radius; dx++) {
-              const nx = sx + dx;
-              if (nx >= 0 && nx < sw) mask[ny * sw + nx] = 1;
-            }
+  var sc = Math.min(1, 450 / Math.max(w, h));
+  var sw = Math.max(1, Math.round(w * sc)), sh = Math.max(1, Math.round(h * sc));
+  var mask = new Uint8Array(sw * sh);
+  for (var sy = 0; sy < sh; sy++) {
+    var oy = Math.min(h - 1, Math.floor(sy / sc));
+    for (var sx = 0; sx < sw; sx++) {
+      var ox = Math.min(w - 1, Math.floor(sx / sc));
+      if (fg[oy * w + ox]) {
+        for (var dy = -3; dy <= 3; dy++) {
+          var ny = sy + dy;
+          if (ny < 0 || ny >= sh) continue;
+          for (var dx = -3; dx <= 3; dx++) {
+            var nx = sx + dx;
+            if (nx >= 0 && nx < sw) mask[ny * sw + nx] = 1;
           }
         }
       }
     }
+  }
 
-    const visited = new Uint8Array(sw * sh);
-    const boxes = [];
-    const minArea = sw * sh * 0.0015;
-    const queue = new Int32Array(sw * sh);
-
-    for (let y = 0; y < sh; y++) {
-      for (let x = 0; x < sw; x++) {
-        const start = y * sw + x;
-        if (!mask[start] || visited[start]) continue;
-
-        let head = 0, tail = 0;
-        queue[tail++] = start;
-        visited[start] = 1;
-
-        let minX = x, maxX = x, minY = y, maxY = y, area = 0;
-
-        while (head < tail) {
-          const idx = queue[head++];
-          const cx = idx % sw;
-          const cy = (idx - cx) / sw;
-          area++;
-          if (cx < minX) minX = cx;
-          if (cx > maxX) maxX = cx;
-          if (cy < minY) minY = cy;
-          if (cy > maxY) maxY = cy;
-
-          for (let dy = -1; dy <= 1; dy++) {
-            const ny = cy + dy;
-            if (ny < 0 || ny >= sh) continue;
-            for (let dx = -1; dx <= 1; dx++) {
-              const nx = cx + dx;
-              if (nx < 0 || nx >= sw) continue;
-              const nIdx = ny * sw + nx;
-              if (mask[nIdx] && !visited[nIdx]) {
-                visited[nIdx] = 1;
-                queue[tail++] = nIdx;
-              }
-            }
+  var vis = new Uint8Array(sw * sh), q = new Int32Array(sw * sh), boxes = [];
+  var minA = sw * sh * 0.0015;
+  for (var y = 0; y < sh; y++) {
+    for (var x = 0; x < sw; x++) {
+      var s = y * sw + x;
+      if (!mask[s] || vis[s]) continue;
+      var hd = 0, tl = 0;
+      q[tl++] = s; vis[s] = 1;
+      var x0 = x, x1 = x, y0 = y, y1 = y, a = 0;
+      while (hd < tl) {
+        var cur = q[hd++], cx = cur % sw, cy = (cur - cx) / sw;
+        a++;
+        if (cx < x0) x0 = cx; if (cx > x1) x1 = cx;
+        if (cy < y0) y0 = cy; if (cy > y1) y1 = cy;
+        for (var dy = -1; dy <= 1; dy++) {
+          var ny = cy + dy; if (ny < 0 || ny >= sh) continue;
+          for (var dx = -1; dx <= 1; dx++) {
+            var nx = cx + dx; if (nx < 0 || nx >= sw) continue;
+            var ni = ny * sw + nx;
+            if (mask[ni] && !vis[ni]) { vis[ni] = 1; q[tl++] = ni; }
           }
         }
-
-        if (area < minArea) continue;
-        if (skipBadge && minX < sw * 0.16 && minY < sh * 0.16 && area < sw * sh * 0.035) {
-          continue;
-        }
-
-        boxes.push({
-          x: Math.floor(minX / scale),
-          y: Math.floor(minY / scale),
-          w: Math.ceil((maxX - minX + 1) / scale),
-          h: Math.ceil((maxY - minY + 1) / scale)
-        });
       }
+      if (a < minA) continue;
+      if (x0 < sw * 0.16 && y0 < sh * 0.16 && a < sw * sh * 0.035) continue;
+      boxes.push({ x: Math.floor(x0/sc), y: Math.floor(y0/sc), w: Math.ceil((x1-x0+1)/sc), h: Math.ceil((y1-y0+1)/sc) });
     }
-
-    boxes.sort((a, b) => {
-      const rowA = Math.floor(a.y / (h / 3));
-      const rowB = Math.floor(b.y / (h / 3));
-      return rowA !== rowB ? rowA - rowB : a.x - b.x;
-    });
-
-    return boxes.map((box, idx) => {
-      const pad = Math.round(Math.max(box.w, box.h) * 0.04);
-      const sx = Math.max(0, box.x - pad);
-      const sy = Math.max(0, box.y - pad);
-      const sw2 = Math.min(w - sx, box.w + pad * 2);
-      const sh2 = Math.min(h - sy, box.h + pad * 2);
-
-      const side = Math.round(Math.max(sw2, sh2) * 1.24);
-      const outCanvas = document.createElement('canvas');
-      outCanvas.width = side;
-      outCanvas.height = side;
-      const octx = outCanvas.getContext('2d');
-      const ox = Math.floor((side - sw2) / 2);
-      const oy = Math.floor((side - sh2) / 2);
-      octx.drawImage(canvas, sx, sy, sw2, sh2, ox, oy, sw2, sh2);
-
-      return {
-        name: prefix + '_elem_' + String(idx + 1).padStart(2, '0'),
-        canvas: outCanvas,
-        dataUrl: outCanvas.toDataURL('image/png')
-      };
-    });
   }
 
-  function renderCards() {
-    const grid = document.getElementById('resultsGrid');
-    grid.innerHTML = '';
+  boxes.sort(function(a, b) {
+    var ra = Math.floor(a.y / (h / 3)), rb = Math.floor(b.y / (h / 3));
+    return ra !== rb ? ra - rb : a.x - b.x;
+  });
 
-    slicedItems.forEach((item, index) => {
-      const card = document.createElement('div');
-      card.className = 'item-card';
-      card.innerHTML = `
-        <div class="checkerboard">
-          <img src="${item.dataUrl}" alt="${item.name}" />
-        </div>
-        <div class="item-title">
-          <span>${item.name}</span>
-          <span>${item.canvas.width}×${item.canvas.height}</span>
-        </div>
-        <div class="card-actions">
-          <a class="btn btn-green" href="${item.dataUrl}" download="${item.name}.png">⬇️ PNG mentése</a>
-          <button type="button" class="btn btn-blue" onclick="download25DGlb(${index})">⬇️ 2.5D .GLB letöltése</button>
-          <button type="button" class="btn btn-purple" onclick="runAi3D(${index})">🤖 AI 360° .GLB</button>
-          <div class="card-msg" id="msg_${index}"></div>
-        </div>
-      `;
-      grid.appendChild(card);
-    });
+  for (var k = 0; k < boxes.length; k++) {
+    var bx = boxes[k], pad = Math.round(Math.max(bx.w, bx.h) * 0.04);
+    var sx = Math.max(0, bx.x - pad), sy = Math.max(0, bx.y - pad);
+    var sw2 = Math.min(w - sx, bx.w + pad * 2), sh2 = Math.min(h - sy, bx.h + pad * 2);
+    var side = Math.round(Math.max(sw2, sh2) * 1.24);
+    var oc = document.createElement('canvas');
+    oc.width = side; oc.height = side;
+    oc.getContext('2d').drawImage(c, sx, sy, sw2, sh2, Math.floor((side-sw2)/2), Math.floor((side-sh2)/2), sw2, sh2);
+    items.push({ name: prefix + '_elem_' + (k + 1), canvas: oc, url: oc.toDataURL('image/png') });
   }
+}
 
-  // Teljesen helyi, külső könyvtár nélküli 2.5D .GLB generáló és letöltő
-  async function download25DGlb(index) {
-    const item = slicedItems[index];
-    const msg = document.getElementById('msg_' + index);
-    msg.textContent = '3D .GLB készítése...';
+function render() {
+  var g = document.getElementById('grid');
+  g.innerHTML = '';
+  document.getElementById('links').style.display = items.length ? 'flex' : 'none';
+  st.textContent = items.length ? ('Kesz! ' + items.length + ' elem kivagva:') : 'Nem talaltam elemet, allitsd a csuszkat!';
+  for (var i = 0; i < items.length; i++) {
+    var it = items[i], card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = '<img src="' + it.url + '"><div style="font-size:12px;color:#94a3b8;">' + it.name + '</div>' +
+      '<a class="btn png" href="' + it.url + '" download="' + it.name + '.png">PNG mentese</a>' +
+      '<button type="button" class="btn glb" onclick="saveGlb(' + i + ')">3D (.GLB) letoltese</button>';
+    g.appendChild(card);
+  }
+}
 
-    try {
-      const res = 64;
-      const small = document.createElement('canvas');
-      small.width = res;
-      small.height = res;
-      const sctx = small.getContext('2d');
-      sctx.drawImage(item.canvas, 0, 0, res, res);
-      const pixels = sctx.getImageData(0, 0, res, res).data;
-
-      const pos = [];
-      const norm = [];
-      const uv = [];
-      const idx = [];
-      const depth = 0.14;
-      const step = 1.0 / res;
-
-      function pushQuad(v0, v1, v2, v3, n, t0, t1, t2, t3) {
-        const base = pos.length / 3;
-        pos.push(...v0, ...v1, ...v2, ...v3);
-        norm.push(...n, ...n, ...n, ...n);
-        uv.push(...t0, ...t1, ...t2, ...t3);
-        idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+function saveGlb(index) {
+  var it = items[index], res = 64;
+  var sm = document.createElement('canvas'); sm.width = res; sm.height = res;
+  sm.getContext('2d').drawImage(it.canvas, 0, 0, res, res);
+  var px = sm.getContext('2d').getImageData(0, 0, res, res).data;
+  var pos = [], norm = [], uv = [], idx = [], step = 1 / res, d = 0.14;
+  function quad(v0, v1, v2, v3, n, t0, t1, t2, t3) {
+    var b = pos.length / 3;
+    pos.push(v0[0],v0[1],v0[2], v1[0],v1[1],v1[2], v2[0],v2[1],v2[2], v3[0],v3[1],v3[2]);
+    norm.push(n[0],n[1],n[2], n[0],n[1],n[2], n[0],n[1],n[2], n[0],n[1],n[2]);
+    uv.push(t0[0],t0[1], t1[0],t1[1], t2[0],t2[1], t3[0],t3[1]);
+    idx.push(b, b+1, b+2, b, b+2, b+3);
+  }
+  function op(x, y) { return x >= 0 && x < res && y >= 0 && y < res && px[(y*res+x)*4+3] > 120; }
+  for (var y = 0; y < res; y++) {
+    for (var x = 0; x < res; x++) {
+      if (!op(x, y)) continue;
+      var x0 = x*step - 0.5, x1 = x0 + step, y0 = 0.5 - y*step, y1 = y0 - step, z0 = -d/2, z1 = d/2;
+      var u0 = x/res, u1 = (x+1)/res, v0 = y/res, v1 = (y+1)/res, um = (u0+u1)/2, vm = (v0+v1)/2;
+      quad([x0,y1,z1],[x1,y1,z1],[x1,y0,z1],[x0,y0,z1],[0,0,1],[u0,v1],[u1,v1],[u1,v0],[u0,v0]);
+      quad([x1,y1,z0],[x0,y1,z0],[x0,y0,z0],[x1,y0,z0],[0,0,-1],[u1,v1],[u0,v1],[u0,v0],[u1,v0]);
+      if (!op(x-1,y)) quad([x0,y1,z0],[x0,y1,z1],[x0,y0,z1],[x0,y0,z0],[-1,0,0],[um,vm],[um,vm],[um,vm],[um,vm]);
+      if (!op(x+1,y)) quad([x1,y1,z1],[x1,y1,z0],[x1,y0,z0],[x1,y0,z1],[1,0,0],[um,vm],[um,vm],[um,vm],[um,vm]);
+      if (!op(x,y-1)) quad([x0,y0,z1],[x1,y0,z1],[x1,y0,z0],[x0,y0,z0],[0,1,0],[um,vm],[um,vm],[um,vm],[um,vm]);
+      if (!op(x,y+1)) quad([x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1],[0,-1,0],[um,vm],[um,vm],[um,vm],[um,vm]);
+    }
+  }
+  it.canvas.toBlob(function(pngBlob) {
+    pngBlob.arrayBuffer().then(function(pngBuf) {
+      var pngBytes = new Uint8Array(pngBuf);
+      var pA = new Float32Array(pos), nA = new Float32Array(norm), uA = new Float32Array(uv), iA = new Uint32Array(idx);
+      var mn = [1e9,1e9,1e9], mx = [-1e9,-1e9,-1e9];
+      for (var i = 0; i < pA.length; i += 3) {
+        for (var j = 0; j < 3; j++) { if (pA[i+j] < mn[j]) mn[j] = pA[i+j]; if (pA[i+j] > mx[j]) mx[j] = pA[i+j]; }
       }
-
-      const opaque = (x, y) => {
-        if (x < 0 || x >= res || y < 0 || y >= res) return false;
-        return pixels[(y * res + x) * 4 + 3] > 120;
+      var pB = pA.byteLength, nB = nA.byteLength, uB = uA.byteLength, iB = iA.byteLength;
+      var pngPad = (pngBytes.byteLength + 3) & ~3, totBin = pB + nB + uB + iB + pngPad;
+      var gltf = {
+        asset:{version:'2.0'}, scene:0, scenes:[{nodes:[0]}], nodes:[{mesh:0}],
+        meshes:[{primitives:[{attributes:{POSITION:0,NORMAL:1,TEXCOORD_0:2},indices:3,material:0}]}],
+        materials:[{pbrMetallicRoughness:{baseColorTexture:{index:0},metallicFactor:0,roughnessFactor:0.8},doubleSided:true}],
+        textures:[{sampler:0,source:0}], samplers:[{magFilter:9729,minFilter:9987,wrapS:33071,wrapT:33071}],
+        images:[{bufferView:4,mimeType:'image/png'}], buffers:[{byteLength:totBin}],
+        bufferViews:[
+          {buffer:0,byteOffset:0,byteLength:pB,target:34962},
+          {buffer:0,byteOffset:pB,byteLength:nB,target:34962},
+          {buffer:0,byteOffset:pB+nB,byteLength:uB,target:34962},
+          {buffer:0,byteOffset:pB+nB+uB,byteLength:iB,target:34963},
+          {buffer:0,byteOffset:pB+nB+uB+iB,byteLength:pngBytes.byteLength}
+        ],
+        accessors:[
+          {bufferView:0,componentType:5126,count:pA.length/3,type:'VEC3',min:mn,max:mx},
+          {bufferView:1,componentType:5126,count:nA.length/3,type:'VEC3'},
+          {bufferView:2,componentType:5126,count:uA.length/2,type:'VEC2'},
+          {bufferView:3,componentType:5125,count:iA.length,type:'SCALAR'}
+        ]
       };
-
-      for (let y = 0; y < res; y++) {
-        for (let x = 0; x < res; x++) {
-          if (!opaque(x, y)) continue;
-          const x0 = x * step - 0.5, x1 = x0 + step;
-          const y0 = 0.5 - y * step, y1 = y0 - step;
-          const z0 = -depth / 2, z1 = depth / 2;
-          const u0 = x / res, u1 = (x + 1) / res;
-          const v0 = y / res, v1 = (y + 1) / res;
-
-          pushQuad([x0, y1, z1], [x1, y1, z1], [x1, y0, z1], [x0, y0, z1], [0, 0, 1], [u0, v1], [u1, v1], [u1, v0], [u0, v0]);
-          pushQuad([x1, y1, z0], [x0, y1, z0], [x0, y0, z0], [x1, y0, z0], [0, 0, -1], [u1, v1], [u0, v1], [u0, v0], [u1, v0]);
-
-          const um = (u0 + u1) * 0.5, vm = (v0 + v1) * 0.5;
-          if (!opaque(x - 1, y)) pushQuad([x0, y1, z0], [x0, y1, z1], [x0, y0, z1], [x0, y0, z0], [-1, 0, 0], [um, vm], [um, vm], [um, vm], [um, vm]);
-          if (!opaque(x + 1, y)) pushQuad([x1, y1, z1], [x1, y1, z0], [x1, y0, z0], [x1, y0, z1], [1, 0, 0], [um, vm], [um, vm], [um, vm], [um, vm]);
-          if (!opaque(x, y - 1)) pushQuad([x0, y0, z1], [x1, y0, z1], [x1, y0, z0], [x0, y0, z0], [0, 1, 0], [um, vm], [um, vm], [um, vm], [um, vm]);
-          if (!opaque(x, y + 1)) pushQuad([x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1], [0, -1, 0], [um, vm], [um, vm], [um, vm], [um, vm]);
-        }
-      }
-
-      const pngBlob = await new Promise((r) => item.canvas.toBlob(r, 'image/png'));
-      const pngBytes = new Uint8Array(await pngBlob.arrayBuffer());
-
-      const posArr = new Float32Array(pos);
-      const normArr = new Float32Array(norm);
-      const uvArr = new Float32Array(uv);
-      const idxArr = new Uint32Array(idx);
-
-      let minX = Infinity, minY = Infinity, minZ = Infinity;
-      let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
-      for (let i = 0; i < posArr.length; i += 3) {
-        if (posArr[i] < minX) minX = posArr[i];
-        if (posArr[i] > maxX) maxX = posArr[i];
-        if (posArr[i + 1] < minY) minY = posArr[i + 1];
-        if (posArr[i + 1] > maxY) maxY = posArr[i + 1];
-        if (posArr[i + 2] < minZ) minZ = posArr[i + 2];
-        if (posArr[i + 2] > maxZ) maxZ = posArr[i + 2];
-      }
-
-      const posBytes = posArr.byteLength;
-      const normBytes = normArr.byteLength;
-      const uvBytes = uvArr.byteLength;
-      const idxBytes = idxArr.byteLength;
-      const pngPadded = (pngBytes.byteLength + 3) & ~3;
-      const totalBin = posBytes + normBytes + uvBytes + idxBytes + pngPadded;
-
-      const gltf = {
-        asset: { version: '2.0', generator: 'Sprite3DStudio' },
-        scene: 0,
-        scenes: [{ nodes: [0] }],
-        nodes: [{ mesh: 0 }],
-        meshes: [{
-          primitives: [{
-            attributes: { POSITION: 0, NORMAL: 1, TEXCOORD_0: 2 },
-            indices: 3,
-            material: 0
-          }]
-        }],
-        materials: [{
-          pbrMetallicRoughness: {
-            baseColorTexture: { index: 0 },
-            metallicFactor: 0.0,
-            roughnessFactor: 0.8
-          },
-          doubleSided: true
-        }],
-        textures: [{ sampler: 0, source: 0 }],
-        samplers: [{ magFilter: 9729, minFilter: 9987, wrapS: 33071, wrapT: 33071 }],
-        images: [{ bufferView: 4, mimeType: 'image/png' }],
-        buffers: [{ byteLength: totalBin }
+      var jRaw = new TextEncoder().encode(JSON.stringify(gltf));
+      var jPad = (jRaw.length + 3) & ~3, jChunk = new Uint8Array(jPad);
+      jChunk.fill(0x20); jChunk.set(jRaw);
+      var bChunk = new Uint8Array(totBin);
+      bChunk.set(new Uint8Array(pA.buffer), 0);
+      bChunk.set(new Uint8Array(nA.buffer), pB);
+      bChunk.set(new Uint8Array(uA.buffer), pB+nB);
+      bChunk.set(new Uint8Array(iA.buffer), pB+nB+uB);
+      bChunk.set(pngBytes, pB+nB+uB+iB);
+      var tot = 28 + jPad + totBin, out = new ArrayBuffer(tot), dv = new DataView(out), u8 = new Uint8Array(out);
+      dv.setUint32(0,0x46546C67,true); dv.setUint32(4,2,true); dv.setUint32(8,tot,true);
+      dv.setUint32(12,jPad,true); dv.setUint32(16,0x4E4F534A,true); u8.set(jChunk,20);
+      dv.setUint32(20+jPad,totBin,true); dv.setUint32(24+jPad,0x004E4942,true); u8.set(bChunk,28+jPad);
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([out], {type:'model/gltf-binary'}));
+      a.download = it.name + '.glb';
+      a.click();
+    });
+  }, 'image/png');
+}
+</script>
+</body>
+</html>
