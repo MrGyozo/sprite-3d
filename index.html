@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="hu">
 <head>
@@ -63,19 +64,37 @@
       text-align: center;
     }
 
-    .upload-btn {
+    /* Közvetlenül a gombra fektetett natív Android fájlválasztó */
+    .file-btn-wrap {
+      position: relative;
       display: inline-block;
-      border: none;
+      width: 100%;
+      max-width: 300px;
+      margin-top: 12px;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .upload-btn {
+      display: block;
+      width: 100%;
       background: var(--primary);
       color: #052e16;
       font-weight: 800;
       font-size: 1.05rem;
-      padding: 14px 24px;
+      padding: 14px 20px;
       border-radius: 12px;
-      margin-top: 10px;
-      cursor: pointer;
+      pointer-events: none;
+    }
+
+    .native-file-input {
+      position: absolute;
+      inset: 0;
       width: 100%;
-      max-width: 300px;
+      height: 100%;
+      opacity: 0.01;
+      z-index: 10;
+      cursor: pointer;
     }
 
     .status-banner {
@@ -258,11 +277,12 @@
   <div class="upload-box">
     <div style="font-weight:700; font-size:1rem;">1. Zöld hátteres lap kiválasztása</div>
     <div class="hint" style="margin-top:4px;">Automatikusan szétvágja a karaktereket és leszedi a zöld hátteret</div>
-    <button type="button" class="upload-btn" onclick="openFilePicker()">📷 Képek kiválasztása</button>
-  </div>
 
-  <!-- Android-kompatibilis fájlválasztó -->
-  <input id="fileInput" type="file" accept="image/*" multiple onchange="handleFileSelect(this)" style="position:fixed; top:-200px; left:-200px; opacity:0;" />
+    <div class="file-btn-wrap">
+      <div class="upload-btn">📷 Képek kiválasztása</div>
+      <input id="fileInput" class="native-file-input" type="file" accept="image/*" multiple onchange="handleFileSelect(this)" />
+    </div>
+  </div>
 
   <div class="status-banner" id="globalStatus"></div>
 
@@ -272,7 +292,6 @@
     <a class="btn btn-blue" href="https://huggingface.co/spaces/tencent/Hunyuan3D-2" target="_blank" rel="noopener">🌐 Hunyuan3D (ingyenes 3D)</a>
   </div>
 
-  <!-- Itt jelennek meg azonnal a kivágott karakterek és bútorok -->
   <div class="grid" id="resultsGrid"></div>
 
   <details class="settings">
@@ -328,10 +347,6 @@
 
   function saveKey() {
     localStorage.setItem('fal_api_key', falKeyInput.value.trim());
-  }
-
-  function openFilePicker() {
-    document.getElementById('fileInput').click();
   }
 
   function showStatus(msg) {
@@ -643,5 +658,4 @@
 
           const um = (u0 + u1) * 0.5, vm = (v0 + v1) * 0.5;
           if (!isOpaque(x - 1, y)) addQuad([x0, y1, z0], [x0, y1, z1], [x0, y0, z1], [x0, y0, z0], [um, vm], [um, vm], [um, vm], [um, vm]);
-          if (!isOpaque(x + 1, y)) addQuad([x1, y1, z1], [x1, y1, z0], [x1, y0, z0], [x1, y0, z1], [um, vm], [um, vm], [um, vm], [um, vm]);
-          if (!isOpaque(x, y - 1)) addQuad([x0, y0, z1], [x1, y0, z1], [x1, y0, z0],
+          if (!isOpaque(x + 1, y)) addQuad([x1, y1, z1], [x1, y1, z0], [x1, y0, 
