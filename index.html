@@ -7,17 +7,19 @@
 <style>
   body { margin:0; font-family:sans-serif; background:#0f172a; color:#f8fafc; padding:14px; }
   .box { background:#1e293b; border:1px solid #334155; border-radius:14px; padding:14px; margin-bottom:12px; }
-  input[type=file] { width:100%; padding:10px; background:#0f172a; color:#fff; border:2px dashed #38bdf8; border-radius:10px; box-sizing:border-box; }
+  input[type=file], input[type=password], select { width:100%; padding:10px; background:#0f172a; color:#fff; border:1px solid #334155; border-radius:10px; box-sizing:border-box; margin-top:6px; font-size:14px; }
+  input[type=file] { border:2px dashed #38bdf8; margin-top:0; }
   .go { width:100%; margin-top:10px; padding:14px; border:none; border-radius:10px; background:#22c55e; color:#052e16; font-weight:800; font-size:16px; }
   .msg { background:#172554; border:1px solid #3b82f6; padding:10px; border-radius:10px; font-size:14px; margin-bottom:12px; }
-  .links { display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap; }
-  .links a { flex:1; text-align:center; padding:10px; border-radius:10px; background:#7c3aed; color:#fff; text-decoration:none; font-weight:700; font-size:13px; }
   .grid { display:grid; grid-template-columns:repeat(2, 1fr); gap:10px; }
   .card { background:#1e293b; border:1px solid #334155; border-radius:12px; padding:8px; text-align:center; }
   .card img { width:100%; aspect-ratio:1/1; object-fit:contain; background:#0f172a; border-radius:8px; }
-  .btn { display:block; width:100%; margin-top:6px; padding:9px 6px; border:none; border-radius:8px; font-weight:700; font-size:13px; text-decoration:none; box-sizing:border-box; }
+  .btn { display:block; width:100%; margin-top:6px; padding:9px 6px; border:none; border-radius:8px; font-weight:700; font-size:13px; text-decoration:none; box-sizing:border-box; cursor:pointer; }
   .png { background:#22c55e; color:#052e16; }
   .glb { background:#38bdf8; color:#082f49; }
+  .ai { background:#a855f7; color:#ffffff; }
+  .ai:disabled { opacity:0.5; }
+  .cst { font-size:11px; color:#38bdf8; margin-top:4px; min-height:14px; }
 </style>
 </head>
 <body>
@@ -32,24 +34,30 @@
   </div>
 </div>
 
-<div class="msg" id="st">Valassz kepet fent, majd nyomj a zold KESZITES gombra!</div>
-
-<div class="links" id="links" style="display:none;">
-  <a href="https://studio.tripo3d.ai/" target="_blank">Tripo3D (360° AI 3D)</a>
-  <a href="https://huggingface.co/spaces/tencent/Hunyuan3D-2" target="_blank" style="background:#0284c7;">Hunyuan3D (ingyenes)</a>
+<div class="box">
+  <div style="font-weight:700; font-size:14px;">2. fal.ai API kulcs (360° AI 3D modellhez):</div>
+  <input type="password" id="fkey" placeholder="Ide illeszd be a fal.ai kulcsot...">
+  <select id="model">
+    <option value="tripo3d/h3.5/image-to-3d">Tripo H3.5 (ajanlott karakterekhez)</option>
+    <option value="fal-ai/hunyuan-3d/v3.1/pro/image-to-3d">Hunyuan3D v3.1 Pro</option>
+    <option value="fal-ai/hunyuan-3d/v3.1/rapid/image-to-3d">Hunyuan3D v3.1 Rapid (gyors)</option>
+  </select>
 </div>
 
+<div class="msg" id="st">Valassz kepet fent, majd nyomj a zold KESZITES gombra!</div>
 <div class="grid" id="grid"></div>
 
 <script>
-window.onerror = function(m) {
-  document.getElementById('st').textContent = 'Hiba: ' + m;
-};
+window.onerror = function(m) { document.getElementById('st').textContent = 'Hiba: ' + m; };
 
 var items = [];
 var inp = document.getElementById('inp');
 var st = document.getElementById('st');
 var tolEl = document.getElementById('tol');
+var fkeyEl = document.getElementById('fkey');
+
+fkeyEl.value = localStorage.getItem('fal_key') || '';
+fkeyEl.oninput = function() { localStorage.setItem('fal_key', fkeyEl.value.trim()); };
 
 tolEl.oninput = function() {
   document.getElementById('tv').textContent = tolEl.value;
@@ -60,26 +68,15 @@ document.getElementById('runBtn').onclick = runAll;
 
 function runAll() {
   var files = inp.files;
-  if (!files || !files.length) {
-    st.textContent = 'Elobb valassz ki egy kepet fent!';
-    return;
-  }
+  if (!files || !files.length) { st.textContent = 'Elobb valassz ki egy kepet fent!'; return; }
   st.textContent = 'Feldolgozas...';
   items = [];
   var idx = 0;
   function next() {
-    if (idx >= files.length) {
-      render();
-      return;
-    }
+    if (idx >= files.length) { render(); return; }
     var url = URL.createObjectURL(files[idx]);
     var img = new Image();
-    img.onload = function() {
-      URL.revokeObjectURL(url);
-      slice(img, 'lap' + (idx + 1));
-      idx++;
-      next();
-    };
+    img.onload = function() { URL.revokeObjectURL(url); slice(img, 'lap' + (idx + 1)); idx++; next(); };
     img.src = url;
   }
   next();
@@ -87,22 +84,15 @@ function runAll() {
 
 function slice(img, prefix) {
   var w = img.naturalWidth, h = img.naturalHeight;
-  var c = document.createElement('canvas');
-  c.width = w; c.height = h;
-  var ctx = c.getContext('2d');
-  ctx.drawImage(img, 0, 0);
+  var c = document.createElement('canvas'); c.width = w; c.height = h;
+  var ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0);
   var id = ctx.getImageData(0, 0, w, h), d = id.data;
-  var tol = parseInt(tolEl.value, 10);
-  var fg = new Uint8Array(w * h);
+  var tol = parseInt(tolEl.value, 10), fg = new Uint8Array(w * h);
 
   for (var i = 0, p = 0; i < d.length; i += 4, p++) {
     var r = d[i], g = d[i+1], b = d[i+2], mx = r > b ? r : b, ex = g - mx;
-    if (d[i+3] < 40 || (ex > tol && g > 105)) {
-      d[i+3] = 0;
-    } else {
-      fg[p] = 1;
-      if (ex > tol * 0.45) d[i+1] = mx;
-    }
+    if (d[i+3] < 40 || (ex > tol && g > 105)) { d[i+3] = 0; }
+    else { fg[p] = 1; if (ex > tol * 0.45) d[i+1] = mx; }
   }
   ctx.putImageData(id, 0, 0);
 
@@ -115,31 +105,25 @@ function slice(img, prefix) {
       var ox = Math.min(w - 1, Math.floor(sx / sc));
       if (fg[oy * w + ox]) {
         for (var dy = -3; dy <= 3; dy++) {
-          var ny = sy + dy;
-          if (ny < 0 || ny >= sh) continue;
+          var ny = sy + dy; if (ny < 0 || ny >= sh) continue;
           for (var dx = -3; dx <= 3; dx++) {
-            var nx = sx + dx;
-            if (nx >= 0 && nx < sw) mask[ny * sw + nx] = 1;
+            var nx = sx + dx; if (nx >= 0 && nx < sw) mask[ny * sw + nx] = 1;
           }
         }
       }
     }
   }
 
-  var vis = new Uint8Array(sw * sh), q = new Int32Array(sw * sh), boxes = [];
-  var minA = sw * sh * 0.0015;
+  var vis = new Uint8Array(sw * sh), q = new Int32Array(sw * sh), boxes = [], minA = sw * sh * 0.0015;
   for (var y = 0; y < sh; y++) {
     for (var x = 0; x < sw; x++) {
       var s = y * sw + x;
       if (!mask[s] || vis[s]) continue;
-      var hd = 0, tl = 0;
-      q[tl++] = s; vis[s] = 1;
+      var hd = 0, tl = 0; q[tl++] = s; vis[s] = 1;
       var x0 = x, x1 = x, y0 = y, y1 = y, a = 0;
       while (hd < tl) {
-        var cur = q[hd++], cx = cur % sw, cy = (cur - cx) / sw;
-        a++;
-        if (cx < x0) x0 = cx; if (cx > x1) x1 = cx;
-        if (cy < y0) y0 = cy; if (cy > y1) y1 = cy;
+        var cur = q[hd++], cx = cur % sw, cy = (cur - cx) / sw; a++;
+        if (cx < x0) x0 = cx; if (cx > x1) x1 = cx; if (cy < y0) y0 = cy; if (cy > y1) y1 = cy;
         for (var dy = -1; dy <= 1; dy++) {
           var ny = cy + dy; if (ny < 0 || ny >= sh) continue;
           for (var dx = -1; dx <= 1; dx++) {
@@ -165,25 +149,65 @@ function slice(img, prefix) {
     var sx = Math.max(0, bx.x - pad), sy = Math.max(0, bx.y - pad);
     var sw2 = Math.min(w - sx, bx.w + pad * 2), sh2 = Math.min(h - sy, bx.h + pad * 2);
     var side = Math.round(Math.max(sw2, sh2) * 1.24);
-    var oc = document.createElement('canvas');
-    oc.width = side; oc.height = side;
+    var oc = document.createElement('canvas'); oc.width = side; oc.height = side;
     oc.getContext('2d').drawImage(c, sx, sy, sw2, sh2, Math.floor((side-sw2)/2), Math.floor((side-sh2)/2), sw2, sh2);
     items.push({ name: prefix + '_elem_' + (k + 1), canvas: oc, url: oc.toDataURL('image/png') });
   }
 }
 
 function render() {
-  var g = document.getElementById('grid');
-  g.innerHTML = '';
-  document.getElementById('links').style.display = items.length ? 'flex' : 'none';
+  var g = document.getElementById('grid'); g.innerHTML = '';
   st.textContent = items.length ? ('Kesz! ' + items.length + ' elem kivagva:') : 'Nem talaltam elemet, allitsd a csuszkat!';
   for (var i = 0; i < items.length; i++) {
-    var it = items[i], card = document.createElement('div');
-    card.className = 'card';
+    var it = items[i], card = document.createElement('div'); card.className = 'card';
     card.innerHTML = '<img src="' + it.url + '"><div style="font-size:12px;color:#94a3b8;">' + it.name + '</div>' +
       '<a class="btn png" href="' + it.url + '" download="' + it.name + '.png">PNG mentese</a>' +
-      '<button type="button" class="btn glb" onclick="saveGlb(' + i + ')">3D (.GLB) letoltese</button>';
+      '<button type="button" class="btn glb" onclick="saveGlb(' + i + ')">2.5D .GLB</button>' +
+      '<button type="button" class="btn ai" id="aib_' + i + '" onclick="runAi(' + i + ')">AI 360° .GLB</button>' +
+      '<div class="cst" id="cst_' + i + '"></div>';
     g.appendChild(card);
+  }
+}
+
+async function runAi(index) {
+  var key = fkeyEl.value.trim();
+  if (!key) { alert('Ird be fent a fal.ai API kulcsodat a 2. dobozba!'); return; }
+  var it = items[index], btn = document.getElementById('aib_' + index), cst = document.getElementById('cst_' + index);
+  var ep = document.getElementById('model').value;
+  btn.disabled = true; cst.textContent = 'Kuldes...';
+  try {
+    var body = ep.indexOf('hunyuan') !== -1 ? { input_image_url: it.url } : { image_url: it.url };
+    var r1 = await fetch('https://queue.fal.run/' + ep, {
+      method: 'POST',
+      headers: { 'Authorization': 'Key ' + key, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    if (!r1.ok) throw new Error('API hiba: ' + r1.status);
+    var q = await r1.json();
+    while (true) {
+      await new Promise(function(r) { setTimeout(r, 2500); });
+      var r2 = await fetch(q.status_url, { headers: { 'Authorization': 'Key ' + key } });
+      var s = await r2.json();
+      if (s.status === 'COMPLETED') break;
+      if (s.status === 'FAILED') throw new Error('Sikertelen generalas');
+      cst.textContent = '3D epitese...';
+    }
+    cst.textContent = 'Letoltes...';
+    var r3 = await fetch(q.response_url, { headers: { 'Authorization': 'Key ' + key } });
+    var res = await r3.json();
+    var glbUrl = (res.model_glb && res.model_glb.url) || (res.model_mesh && res.model_mesh.url) ||
+                 (res.data && ((res.data.model_glb && res.data.model_glb.url) || (res.data.model_mesh && res.data.model_mesh.url)));
+    if (!glbUrl) throw new Error('Nincs GLB a valaszban');
+    var blob = await (await fetch(glbUrl)).blob();
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = it.name + '_3d.glb';
+    a.click();
+    cst.textContent = 'Kesz! Letoltve.';
+  } catch (e) {
+    cst.textContent = 'Hiba: ' + e.message;
+  } finally {
+    btn.disabled = false;
   }
 }
 
