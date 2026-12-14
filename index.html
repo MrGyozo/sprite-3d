@@ -1,4 +1,4 @@
-
+ 
 <!DOCTYPE html>
 <html lang="hu">
 <head>
@@ -6,10 +6,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f172a" />
   <title>Sprite → 3D Stúdió</title>
-
-  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-
   <style>
     :root {
       --bg: #0f172a;
@@ -34,10 +30,7 @@
     }
 
     header {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      background: rgba(15, 23, 42, 0.95);
+      background: #0b1120;
       border-bottom: 1px solid var(--border);
       padding: 12px 16px;
       display: flex;
@@ -56,57 +49,70 @@
       padding: 12px;
     }
 
-    .upload-box {
-      background: #1e293b;
-      border: 2px dashed var(--primary);
+    .box {
+      background: var(--card);
+      border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 18px 14px;
-      text-align: center;
+      padding: 16px;
     }
 
-    /* Közvetlenül a gombra fektetett natív Android fájlválasztó */
-    .file-btn-wrap {
-      position: relative;
-      display: inline-block;
-      width: 100%;
-      max-width: 300px;
-      margin-top: 12px;
-      border-radius: 12px;
-      overflow: hidden;
+    .step-title {
+      font-weight: 700;
+      font-size: 1rem;
+      margin-bottom: 8px;
     }
 
-    .upload-btn {
+    /* Natív, jól látható Android fájlválasztó */
+    input[type="file"] {
       display: block;
       width: 100%;
-      background: var(--primary);
-      color: #052e16;
-      font-weight: 800;
-      font-size: 1.05rem;
-      padding: 14px 20px;
+      padding: 12px;
+      background: #0f172a;
+      border: 2px dashed var(--accent);
       border-radius: 12px;
-      pointer-events: none;
+      color: var(--text);
+      font-size: 0.95rem;
     }
 
-    .native-file-input {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      opacity: 0.01;
-      z-index: 10;
+    input[type="file"]::file-selector-button {
+      background: var(--accent);
+      color: #082f49;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-weight: 800;
+      margin-right: 10px;
       cursor: pointer;
     }
 
-    .status-banner {
+    .big-action-btn {
+      display: block;
+      width: 100%;
+      margin-top: 12px;
+      padding: 15px 18px;
+      border: none;
+      border-radius: 12px;
+      background: var(--primary);
+      color: #052e16;
+      font-weight: 800;
+      font-size: 1.08rem;
+      cursor: pointer;
+    }
+
+    .big-action-btn:active {
+      opacity: 0.85;
+    }
+
+    .status-bar {
       margin-top: 12px;
       padding: 12px;
       border-radius: 12px;
-      background: #0c4a6e;
-      border: 1px solid var(--accent);
+      background: #172554;
+      border: 1px solid #3b82f6;
+      color: #dbeafe;
       font-size: 0.9rem;
       font-weight: 600;
-      color: #e0f2fe;
-      display: none;
+      line-height: 1.4;
     }
 
     .toolbar {
@@ -119,9 +125,9 @@
     .btn {
       border: none;
       border-radius: 10px;
-      padding: 10px 12px;
+      padding: 11px 12px;
       font-weight: 700;
-      font-size: 0.85rem;
+      font-size: 0.86rem;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
@@ -135,7 +141,6 @@
     .btn-green { background: var(--primary); color: #052e16; }
     .btn-blue { background: var(--accent); color: #082f49; }
     .btn-purple { background: var(--purple); color: #ffffff; }
-    .btn:disabled { opacity: 0.5; }
 
     .grid {
       display: grid;
@@ -191,11 +196,11 @@
       gap: 6px;
     }
 
-    .status-text {
+    .card-msg {
       font-size: 0.78rem;
       color: var(--accent);
       text-align: center;
-      min-height: 16px;
+      min-height: 15px;
     }
 
     details.settings {
@@ -230,40 +235,7 @@
     }
 
     input[type="range"] { width: 100%; accent-color: var(--primary); }
-
-    .hint {
-      font-size: 0.78rem;
-      color: var(--muted);
-      line-height: 1.4;
-    }
-
-    .modal {
-      display: none;
-      position: fixed;
-      inset: 0;
-      z-index: 50;
-      background: rgba(2, 6, 23, 0.95);
-      flex-direction: column;
-      padding: 16px;
-    }
-
-    .modal.open { display: flex; }
-
-    .modal-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding-bottom: 10px;
-      gap: 8px;
-    }
-
-    model-viewer {
-      width: 100%;
-      flex: 1;
-      background: #1e293b;
-      border-radius: 16px;
-      border: 1px solid var(--border);
-    }
+    .hint { font-size: 0.78rem; color: var(--muted); line-height: 1.4; }
   </style>
 </head>
 <body>
@@ -274,22 +246,22 @@
 </header>
 
 <div class="container">
-  <div class="upload-box">
-    <div style="font-weight:700; font-size:1rem;">1. Zöld hátteres lap kiválasztása</div>
-    <div class="hint" style="margin-top:4px;">Automatikusan szétvágja a karaktereket és leszedi a zöld hátteret</div>
+  <div class="box">
+    <div class="step-title">1. Válaszd ki a zöld hátteres képet:</div>
+    <input id="fileInput" type="file" accept="image/*" multiple onchange="startProcess()" />
 
-    <div class="file-btn-wrap">
-      <div class="upload-btn">📷 Képek kiválasztása</div>
-      <input id="fileInput" class="native-file-input" type="file" accept="image/*" multiple onchange="handleFileSelect(this)" />
-    </div>
+    <button type="button" class="big-action-btn" onclick="startProcess()">
+      ⚡ KÉSZÍTÉS / FELDOLGOZÁS
+    </button>
   </div>
 
-  <div class="status-banner" id="globalStatus"></div>
+  <div class="status-bar" id="statusBar">
+    Válassz ki egy képet fent, majd nyomj a zöld <b>KÉSZÍTÉS / FELDOLGOZÁS</b> gombra!
+  </div>
 
-  <div class="toolbar" id="bulkToolbar" style="display:none;">
-    <button type="button" class="btn btn-green" onclick="downloadAllZip()">📦 Összes PNG (.zip)</button>
-    <a class="btn btn-purple" href="https://studio.tripo3d.ai/" target="_blank" rel="noopener">🌐 Tripo3D (ingyenes 3D)</a>
-    <a class="btn btn-blue" href="https://huggingface.co/spaces/tencent/Hunyuan3D-2" target="_blank" rel="noopener">🌐 Hunyuan3D (ingyenes 3D)</a>
+  <div class="toolbar" id="aiLinks" style="display:none;">
+    <a class="btn btn-purple" href="https://studio.tripo3d.ai/" target="_blank" rel="noopener">🌐 Tripo3D (valódi 360° AI 3D)</a>
+    <a class="btn btn-blue" href="https://huggingface.co/spaces/tencent/Hunyuan3D-2" target="_blank" rel="noopener">🌐 Hunyuan3D (ingyenes 3D AI)</a>
   </div>
 
   <div class="grid" id="resultsGrid"></div>
@@ -299,13 +271,13 @@
 
     <div class="setting-row">
       <label>Zöld háttér érzékenység: <b id="tolVal">85</b></label>
-      <input id="greenTolerance" type="range" min="40" max="150" value="85" oninput="onSettingsChange()" />
-      <span class="hint">Ha marad zöld keret, húzd lejjebb (70). Ha a ruhába belevág, húzd feljebb (100).</span>
+      <input id="greenTolerance" type="range" min="40" max="150" value="85" oninput="updateTol()" />
+      <span class="hint">Ha marad zöld szegély, húzd lejjebb (70). Ha belevág a ruhába, húzd feljebb (100).</span>
     </div>
 
     <div class="setting-row">
       <label style="display:flex; align-items:center; gap:8px;">
-        <input id="ignoreBadge" type="checkbox" checked onchange="onSettingsChange()" style="width:18px; height:18px;" />
+        <input id="ignoreBadge" type="checkbox" checked onchange="startProcess()" style="width:18px; height:18px;" />
         Bal felső sárga sorszám ("1", "2") kihagyása
       </label>
     </div>
@@ -313,12 +285,12 @@
     <hr style="border:0; border-top:1px solid var(--border); width:100%; margin:10px 0;" />
 
     <div class="setting-row">
-      <label><b>fal.ai API kulcs</b> (csak ha közvetlenül itt akarsz 360° AI 3D-t):</label>
+      <label><b>fal.ai API kulcs</b> (opcionális – közvetlen 360° AI 3D-hez):</label>
       <input id="falKey" type="password" placeholder="key_id:key_secret..." oninput="saveKey()" />
     </div>
 
     <div class="setting-row">
-      <label>3D AI Modell:</label>
+      <label>3D AI Modell (fal.ai kulccsal):</label>
       <select id="aiModel">
         <option value="fal-ai/hunyuan3d/v2">Hunyuan3D v2</option>
         <option value="tripo3d/tripo/v2.5/image-to-3d">Tripo3D v2.5</option>
@@ -327,19 +299,7 @@
   </details>
 </div>
 
-<div class="modal" id="viewerModal">
-  <div class="modal-header">
-    <strong id="modalTitle" style="font-size:0.85rem; overflow:hidden; text-overflow:ellipsis;">3D Modell</strong>
-    <div style="display:flex; gap:8px;">
-      <a id="modalDownloadBtn" class="btn btn-green" download="modell.glb">⬇️ .GLB mentése</a>
-      <button type="button" class="btn" onclick="closeViewer()">✕ Bezárás</button>
-    </div>
-  </div>
-  <model-viewer id="modelViewer" camera-controls auto-rotate shadow-intensity="1" touch-action="pan-y"></model-viewer>
-</div>
-
 <script>
-  let loadedImages = [];
   let slicedItems = [];
 
   const falKeyInput = document.getElementById('falKey');
@@ -349,81 +309,63 @@
     localStorage.setItem('fal_api_key', falKeyInput.value.trim());
   }
 
-  function showStatus(msg) {
-    const el = document.getElementById('globalStatus');
-    el.style.display = 'block';
-    el.textContent = msg;
+  function setStatus(html) {
+    document.getElementById('statusBar').innerHTML = html;
   }
 
-  function closeViewer() {
-    document.getElementById('viewerModal').classList.remove('open');
+  function updateTol() {
+    document.getElementById('tolVal').textContent = document.getElementById('greenTolerance').value;
+    if (document.getElementById('fileInput').files.length > 0) {
+      startProcess();
+    }
   }
 
-  function openViewer(filename, blobUrl) {
-    document.getElementById('modalTitle').textContent = filename;
-    const dl = document.getElementById('modalDownloadBtn');
-    dl.href = blobUrl;
-    dl.download = filename;
-    document.getElementById('modelViewer').src = blobUrl;
-    document.getElementById('viewerModal').classList.add('open');
-  }
-
-  async function handleFileSelect(input) {
+  async function startProcess() {
+    const input = document.getElementById('fileInput');
     const files = Array.from(input.files || []);
-    if (!files.length) return;
 
-    showStatus('⏳ ' + files.length + ' kép betöltése és vágása...');
+    if (files.length === 0) {
+      setStatus('⚠️ Még nincs kiválasztva kép! Koppints fent a <b>Fájlok kiválasztása</b> gombra, válaszd ki a képet, és utána nyomj a <b>KÉSZÍTÉS</b> gombra.');
+      return;
+    }
+
+    setStatus('⏳ Feldolgozás folyamatban (' + files.length + ' kép)...');
     document.getElementById('countBadge').textContent = 'Dolgozik...';
 
     try {
-      loadedImages = [];
+      slicedItems = [];
       for (let i = 0; i < files.length; i++) {
-        const img = await readFileAsImage(files[i]);
-        loadedImages.push(img);
+        const img = await loadImageFile(files[i]);
+        const items = sliceSheet(img, 'lap' + (i + 1));
+        slicedItems.push(...items);
       }
-      runSlicer();
+
+      document.getElementById('countBadge').textContent = slicedItems.length + ' elem';
+      document.getElementById('aiLinks').style.display = slicedItems.length > 0 ? 'flex' : 'none';
+
+      if (slicedItems.length === 0) {
+        setStatus('⚠️ Nem találtam kivágható elemet a képen. Próbáld meg lejjebb húzni a zöld háttér érzékenységet a Beállításokban.');
+      } else {
+        setStatus('✅ Kész! <b>' + slicedItems.length + ' különálló elem</b> kivágva. Töltsd le PNG-ként vagy 3D (.GLB) modellként:');
+      }
+
+      renderCards();
     } catch (err) {
-      showStatus('❌ Hiba a kép olvasásakor: ' + err.message);
-    } finally {
-      input.value = '';
+      setStatus('❌ Hiba történt: ' + err.message);
     }
   }
 
-  function readFileAsImage(file) {
+  function loadImageFile(file) {
     return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onload = () => resolve(img);
-        img.onerror = () => reject(new Error('Érvénytelen képfájl.'));
-        img.src = e.target.result;
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        resolve(img);
       };
-      reader.onerror = () => reject(new Error('Fájlolvasási hiba.'));
-      reader.readAsDataURL(file);
+      img.onerror = () => reject(new Error('Nem sikerült beolvasni a képet.'));
+      img.src = url;
     });
-  }
-
-  function onSettingsChange() {
-    document.getElementById('tolVal').textContent = document.getElementById('greenTolerance').value;
-    if (loadedImages.length > 0) runSlicer();
-  }
-
-  function runSlicer() {
-    slicedItems = [];
-    for (let i = 0; i < loadedImages.length; i++) {
-      const items = sliceSheet(loadedImages[i], 'lap' + (i + 1));
-      slicedItems.push(...items);
-    }
-
-    document.getElementById('countBadge').textContent = slicedItems.length + ' elem';
-    document.getElementById('bulkToolbar').style.display = slicedItems.length > 0 ? 'flex' : 'none';
-    showStatus('✅ Kész! ' + slicedItems.length + ' különálló elem kivágva. Válassz műveletet a kártyákon:');
-    renderCards();
-
-    const grid = document.getElementById('resultsGrid');
-    if (grid.children.length > 0) {
-      grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
   }
 
   function sliceSheet(img, prefix) {
@@ -526,7 +468,6 @@
         }
 
         if (area < minArea) continue;
-
         if (skipBadge && minX < sw * 0.16 && minY < sh * 0.16 && area < sw * sh * 0.035) {
           continue;
         }
@@ -582,42 +523,27 @@
           <img src="${item.dataUrl}" alt="${item.name}" />
         </div>
         <div class="item-title">
-          <span>${item.name}.png</span>
+          <span>${item.name}</span>
           <span>${item.canvas.width}×${item.canvas.height}</span>
         </div>
         <div class="card-actions">
-          <a class="btn btn-green" href="${item.dataUrl}" download="${item.name}.png">⬇️ 1. PNG mentése</a>
-          <button type="button" class="btn btn-blue" onclick="make25D(${index}, this)">⚡ 2. Gyors 2.5D .GLB</button>
-          <button type="button" class="btn btn-purple" onclick="makeAi3D(${index}, this)">🤖 3. AI 3D .GLB</button>
-          <div class="status-text" id="st_${index}"></div>
+          <a class="btn btn-green" href="${item.dataUrl}" download="${item.name}.png">⬇️ PNG mentése</a>
+          <button type="button" class="btn btn-blue" onclick="download25DGlb(${index})">⬇️ 2.5D .GLB letöltése</button>
+          <button type="button" class="btn btn-purple" onclick="runAi3D(${index})">🤖 AI 360° .GLB</button>
+          <div class="card-msg" id="msg_${index}"></div>
         </div>
       `;
       grid.appendChild(card);
     });
   }
 
-  async function downloadAllZip() {
-    const zip = new JSZip();
-    for (const item of slicedItems) {
-      zip.file(item.name + '.png', item.dataUrl.split(',')[1], { base64: true });
-    }
-    const blob = await zip.generateAsync({ type: 'blob' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'kivagott_jatekelemek.zip';
-    a.click();
-  }
-
-  async function make25D(index, btn) {
+  // Teljesen helyi, külső könyvtár nélküli 2.5D .GLB generáló és letöltő
+  async function download25DGlb(index) {
     const item = slicedItems[index];
-    const st = document.getElementById('st_' + index);
-    btn.disabled = true;
-    st.textContent = '3D építése...';
+    const msg = document.getElementById('msg_' + index);
+    msg.textContent = '3D .GLB készítése...';
 
     try {
-      const THREE = await import('https://esm.sh/three@0.160.0');
-      const { GLTFExporter } = await import('https://esm.sh/three@0.160.0/examples/jsm/exporters/GLTFExporter.js');
-
       const res = 64;
       const small = document.createElement('canvas');
       small.width = res;
@@ -626,36 +552,93 @@
       sctx.drawImage(item.canvas, 0, 0, res, res);
       const pixels = sctx.getImageData(0, 0, res, res).data;
 
-      const positions = [];
-      const uvs = [];
-      const indices = [];
+      const pos = [];
+      const norm = [];
+      const uv = [];
+      const idx = [];
       const depth = 0.14;
       const step = 1.0 / res;
 
-      function addQuad(v0, v1, v2, v3, uv0, uv1, uv2, uv3) {
-        const base = positions.length / 3;
-        positions.push(...v0, ...v1, ...v2, ...v3);
-        uvs.push(...uv0, ...uv1, ...uv2, ...uv3);
-        indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+      function pushQuad(v0, v1, v2, v3, n, t0, t1, t2, t3) {
+        const base = pos.length / 3;
+        pos.push(...v0, ...v1, ...v2, ...v3);
+        norm.push(...n, ...n, ...n, ...n);
+        uv.push(...t0, ...t1, ...t2, ...t3);
+        idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
       }
 
-      const isOpaque = (x, y) => {
+      const opaque = (x, y) => {
         if (x < 0 || x >= res || y < 0 || y >= res) return false;
         return pixels[(y * res + x) * 4 + 3] > 120;
       };
 
       for (let y = 0; y < res; y++) {
         for (let x = 0; x < res; x++) {
-          if (!isOpaque(x, y)) continue;
+          if (!opaque(x, y)) continue;
           const x0 = x * step - 0.5, x1 = x0 + step;
           const y0 = 0.5 - y * step, y1 = y0 - step;
           const z0 = -depth / 2, z1 = depth / 2;
           const u0 = x / res, u1 = (x + 1) / res;
           const v0 = y / res, v1 = (y + 1) / res;
 
-          addQuad([x0, y1, z1], [x1, y1, z1], [x1, y0, z1], [x0, y0, z1], [u0, v1], [u1, v1], [u1, v0], [u0, v0]);
-          addQuad([x1, y1, z0], [x0, y1, z0], [x0, y0, z0], [x1, y0, z0], [u1, v1], [u0, v1], [u0, v0], [u1, v0]);
+          pushQuad([x0, y1, z1], [x1, y1, z1], [x1, y0, z1], [x0, y0, z1], [0, 0, 1], [u0, v1], [u1, v1], [u1, v0], [u0, v0]);
+          pushQuad([x1, y1, z0], [x0, y1, z0], [x0, y0, z0], [x1, y0, z0], [0, 0, -1], [u1, v1], [u0, v1], [u0, v0], [u1, v0]);
 
           const um = (u0 + u1) * 0.5, vm = (v0 + v1) * 0.5;
-          if (!isOpaque(x - 1, y)) addQuad([x0, y1, z0], [x0, y1, z1], [x0, y0, z1], [x0, y0, z0], [um, vm], [um, vm], [um, vm], [um, vm]);
-          if (!isOpaque(x + 1, y)) addQuad([x1, y1, z1], [x1, y1, z0], [x1, y0, 
+          if (!opaque(x - 1, y)) pushQuad([x0, y1, z0], [x0, y1, z1], [x0, y0, z1], [x0, y0, z0], [-1, 0, 0], [um, vm], [um, vm], [um, vm], [um, vm]);
+          if (!opaque(x + 1, y)) pushQuad([x1, y1, z1], [x1, y1, z0], [x1, y0, z0], [x1, y0, z1], [1, 0, 0], [um, vm], [um, vm], [um, vm], [um, vm]);
+          if (!opaque(x, y - 1)) pushQuad([x0, y0, z1], [x1, y0, z1], [x1, y0, z0], [x0, y0, z0], [0, 1, 0], [um, vm], [um, vm], [um, vm], [um, vm]);
+          if (!opaque(x, y + 1)) pushQuad([x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1], [0, -1, 0], [um, vm], [um, vm], [um, vm], [um, vm]);
+        }
+      }
+
+      const pngBlob = await new Promise((r) => item.canvas.toBlob(r, 'image/png'));
+      const pngBytes = new Uint8Array(await pngBlob.arrayBuffer());
+
+      const posArr = new Float32Array(pos);
+      const normArr = new Float32Array(norm);
+      const uvArr = new Float32Array(uv);
+      const idxArr = new Uint32Array(idx);
+
+      let minX = Infinity, minY = Infinity, minZ = Infinity;
+      let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+      for (let i = 0; i < posArr.length; i += 3) {
+        if (posArr[i] < minX) minX = posArr[i];
+        if (posArr[i] > maxX) maxX = posArr[i];
+        if (posArr[i + 1] < minY) minY = posArr[i + 1];
+        if (posArr[i + 1] > maxY) maxY = posArr[i + 1];
+        if (posArr[i + 2] < minZ) minZ = posArr[i + 2];
+        if (posArr[i + 2] > maxZ) maxZ = posArr[i + 2];
+      }
+
+      const posBytes = posArr.byteLength;
+      const normBytes = normArr.byteLength;
+      const uvBytes = uvArr.byteLength;
+      const idxBytes = idxArr.byteLength;
+      const pngPadded = (pngBytes.byteLength + 3) & ~3;
+      const totalBin = posBytes + normBytes + uvBytes + idxBytes + pngPadded;
+
+      const gltf = {
+        asset: { version: '2.0', generator: 'Sprite3DStudio' },
+        scene: 0,
+        scenes: [{ nodes: [0] }],
+        nodes: [{ mesh: 0 }],
+        meshes: [{
+          primitives: [{
+            attributes: { POSITION: 0, NORMAL: 1, TEXCOORD_0: 2 },
+            indices: 3,
+            material: 0
+          }]
+        }],
+        materials: [{
+          pbrMetallicRoughness: {
+            baseColorTexture: { index: 0 },
+            metallicFactor: 0.0,
+            roughnessFactor: 0.8
+          },
+          doubleSided: true
+        }],
+        textures: [{ sampler: 0, source: 0 }],
+        samplers: [{ magFilter: 9729, minFilter: 9987, wrapS: 33071, wrapT: 33071 }],
+        images: [{ bufferView: 4, mimeType: 'image/png' }],
+        buffers: [{ byteLength: totalBin }
