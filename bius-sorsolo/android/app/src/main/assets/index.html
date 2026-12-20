@@ -81,6 +81,9 @@ textarea{width:100%;min-height:150px;font:16px/1.5 Nunito,sans-serif;padding:12p
 .kepgomb{width:100%;min-height:52px;font-size:18px;margin-bottom:6px}
 .kihagycim{display:block;font-size:15px;color:var(--soft);margin:4px 0 6px}
 #kihagy{width:100%;font:16px Nunito,sans-serif;padding:10px 12px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+#nyersDoboz{margin:4px 0 8px;font-size:15px}
+#nyersDoboz summary{min-height:36px;cursor:pointer;color:var(--soft)}
+#nyers{white-space:pre-wrap;font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;max-height:260px;overflow:auto}
 .kapcs1{display:flex;align-items:center;gap:8px;min-height:36px;font-size:15px;margin-bottom:4px}
 .kapcs1 input{width:20px;height:20px;accent-color:var(--plum)}
 </style>
@@ -91,6 +94,7 @@ textarea{width:100%;min-height:150px;font:16px/1.5 Nunito,sans-serif;padding:12p
   <div id="ocrDoboz" hidden>
     <button class="fo kepgomb" id="kepOlvas">📷 Nevek képernyőképről</button>
     <label class="kapcs1"><input type="checkbox" id="okos" checked> Okos szűrés: csak a hozzászólók nevei</label>
+    <details id="nyersDoboz" hidden><summary>Beolvasott nyers szöveg (hibakereséshez)</summary><button class="btn2" id="nyersMasol">Nyers szöveg másolása</button><pre id="nyers"></pre></details>
     <p class="tipp" id="ocrAllapot">Készíts képernyőképeket a hozzászólásokról (a sorrend legyen „Összes hozzászólás”), aztán itt válaszd ki őket – egyszerre többet is.</p>
   </div>
   <div class="kapcs">
@@ -198,14 +202,14 @@ function veletlen(n){
 }
 
 /* ---- Nevek feldolgozása ---- */
-const SZEMET = new Set(['válasz','tetszik','szerkesztve','szerző','legfelső hozzászóló','legnagyobb rajongó','megosztás','like','reply','edited','author','top fan','követés','hozzászólás','hozzászólások','legrelevánsabb','összes hozzászólás','legújabb','most','just now','fordítás megtekintése','see translation','írj hozzászólást…','írj hozzászólást...','gif','matrica','hozzászólás írása','küldés','összes reakció','reakciók','send','comment','write a comment...','most relevant','all comments','newest','legrelevánsabb hozzászólások']);
+const SZEMET = new Set(['válasz','tetszik','szerkesztve','szerző','legfelső hozzászóló','legnagyobb rajongó','megosztás','like','reply','edited','author','top fan','követés','hozzászólás','hozzászólások','legrelevánsabb','összes hozzászólás','legújabb','most','just now','fordítás megtekintése','see translation','írj hozzászólást…','írj hozzászólást...','gif','matrica','hozzászólás írása','küldés','összes reakció','reakciók','send','comment','write a comment...','most relevant','all comments','newest','write a public comment…','write a public comment...','see more','hide','follow','legrelevánsabb hozzászólások']);
 function szemetE(s){
   const k = s.toLocaleLowerCase('hu');
   if (SZEMET.has(k)) return true;
   if (/^\d+\s*(mp|p|ó|n|h|hét|é|év|perc|óra|nap|hete|éve|m|s|d|w|y)\.?$/i.test(k)) return true;
   if (/^[\d\s.,:;·•|%\-–—+]+$/.test(k)) return true;
   if (/^(\d+\s*\S{1,5}\s*)?[·•]?\s*(tetszik|válasz|like|reply)\b/i.test(k)) return true;
-  if (/válasz(ok|t)?\s*(megtekintése|elrejtése)|\d+\s*válasz|összes .* megtekintése|további .* megtekintése|view .* repl/i.test(k)) return true;
+  if (/válasz(ok|t)?\s*(megtekintése|elrejtése)|\d+\s*válasz|összes .* megtekintése|további .* megtekintése|view .* repl|view more|^\d+\s*(shares?|comments?|megosztás|hozzászólás)$/i.test(k)) return true;
   return false;
 }
 function feldolgoz(){
@@ -368,7 +372,21 @@ function akcioSor(s){
   if (k.length > 45) return false;
   return /(^|[\s·•])(tetszik|válasz|like|reply|hozzászólás|megosztás)([\s·•]|$)/.test(k) || /^(legrelevánsabb|összes hozzászólás|legújabb|most relevant|all comments|newest)/.test(k);
 }
+// Az új Facebookon a név és az időpont egy sorban van: "Antal Atom · 13h", "Kiss Anna · 2 n"
+const NEV_IDO = /^(.{2,60}?)\s*[·•.\-–,:]?\s*(\d{1,3}\s?(h|m|d|w|y|mo|min|hr|hrs|ó|p|n|é|hét|perc|óra|nap|mp|hónap)|most|just now)\.?$/i;
+function nevIdovel(s){
+  const m = s.replace(/\s*(szerző|author|top fan|legnagyobb rajongó)$/i,'').match(NEV_IDO);
+  if (!m) return null;
+  const nev = m[1].replace(/[·•.\-–,:\s]+$/,'').trim();
+  if (!/^\p{Lu}/u.test(nev) || nev.split(' ').length > 5) return null;
+  if (szemetE(nev) || akcioSor(nev)) return null;
+  return nev;
+}
 function okosNevek(szoveg){
+  const sorok = szoveg.split('\n').map(x => x.replace(/\s+/g,' ').trim()).filter(Boolean);
+  const idosNevek = sorok.map(nevIdovel).filter(Boolean);
+  if (idosNevek.length) return idosNevek;
+  // tartalék: a "Válasz/Reply" sor utáni első értelmes sor
   const ki = [];
   for (const kep of szoveg.split('@@KEP@@')){
     let varunk = false;
@@ -391,6 +409,7 @@ window.ocrKesz = szoveg => {
   $('ocrAllapot').textContent = 'Készíts képernyőképeket a hozzászólásokról (a sorrend legyen „Összes hozzászólás”), aztán itt válaszd ki őket – egyszerre többet is.';
   if (szoveg == null) return;
   if (szoveg.startsWith('@@HIBA@@')) { uzen('Nem sikerült beolvasni a képet'); return; }
+  $('nyers').textContent = szoveg.split('@@KEP@@').join('\n――――――――\n'); $('nyersDoboz').hidden = false;
   let uj = $('okos').checked ? okosNevek(szoveg) : [];
   const okos = uj.length > 0;
   if (!okos) uj = osszesSor(szoveg);
@@ -404,6 +423,7 @@ if (window.Android && Android.kepOlvasas){
   $('kepOlvas').addEventListener('click', () => { $('kepOlvas').disabled = true; try { Android.kepOlvasas(); } catch(e){ $('kepOlvas').disabled = false; } });
 }
 
+$('nyersMasol').addEventListener('click', () => { const t = $('nyers').textContent; if (window.Android && Android.masol) { Android.masol(t); uzen('Kimásolva!'); } else { navigator.clipboard.writeText(t).then(() => uzen('Kimásolva!'), () => uzen('Nem sikerült másolni')); } });
 ta.addEventListener('input', feldolgoz);
 $('dupla').addEventListener('change', feldolgoz);
 $('kihagy').addEventListener('input', feldolgoz);
