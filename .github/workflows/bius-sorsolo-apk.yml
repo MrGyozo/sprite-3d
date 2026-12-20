@@ -1,0 +1,56 @@
+name: Bius sorsoló APK
+
+on:
+  push:
+    paths:
+      - 'bius-sorsolo/**'
+      - '.github/workflows/bius-sorsolo-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: bius-sorsolo/android
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Betűtípusok letöltése (offline működéshez)
+        run: |
+          cd app/src/main/assets/fonts
+          curl -fsSL -o DancingScript.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/dancingscript/DancingScript%5Bwght%5D.ttf" || echo "Dancing Script nem jött le"
+          curl -fsSL -o Nunito.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/nunito/Nunito%5Bwght%5D.ttf" || echo "Nunito nem jött le"
+          ls -la
+
+      - name: APK fordítása
+        run: gradle assembleRelease --no-daemon --stacktrace
+
+      - name: APK átnevezése
+        run: cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/Bius-Sorsolo.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Bius-Sorsolo-apk
+          path: Bius-Sorsolo.apk
+
+      - name: Kiadás (Release) a letöltéshez
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: sorsolo-v${{ github.run_number }}
+          name: Bius sorsoló 1.${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          files: Bius-Sorsolo.apk
+          make_latest: true

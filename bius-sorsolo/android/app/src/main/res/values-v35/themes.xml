@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 15: ne rajzoljon az állapotsor alá -->
+    <style name="Tema" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@color/lila</item>
+        <item name="android:navigationBarColor">@color/hatter</item>
+        <item name="android:windowBackground">@color/hatter</item>
+        <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+    </style>
+</resources>

@@ -1,0 +1,47 @@
+plugins {
+    id 'com.android.application'
+}
+
+def buildNumber = (System.getenv('GITHUB_RUN_NUMBER') ?: '1') as Integer
+
+android {
+    namespace 'com.mrgyozo.biussorsolo'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.mrgyozo.biussorsolo'
+        minSdk 24
+        targetSdk 35
+        versionCode buildNumber
+        versionName "1.${buildNumber}"
+    }
+
+    // Fix aláírás, hogy az új verzió a régire rá tudjon települni (a mentett lista megmarad)
+    signingConfigs {
+        release {
+            storeFile file('bius.keystore')
+            storePassword 'biussorsolo'
+            keyAlias 'bius'
+            keyPassword 'biussorsolo'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.activity:activity:1.9.3'
+    implementation 'androidx.webkit:webkit:1.12.1'
+    // Szövegfelismerés a képernyőképekhez – a telefonon fut, internet nélkül
+    implementation 'com.google.mlkit:text-recognition:16.0.1'
+}
