@@ -95,7 +95,7 @@ textarea{width:100%;min-height:150px;font:16px/1.5 Nunito,sans-serif;padding:12p
     <button class="fo kepgomb" id="kepOlvas">📷 Nevek képernyőképről</button>
     <label class="kapcs1"><input type="checkbox" id="okos" checked> Okos szűrés: csak a hozzászólók nevei</label>
     <details id="nyersDoboz" hidden><summary>Beolvasott nyers szöveg (hibakereséshez)</summary><button class="btn2" id="nyersMasol">Nyers szöveg másolása</button><pre id="nyers"></pre></details>
-    <p class="tipp" id="ocrAllapot">Készíts képernyőképeket a hozzászólásokról (a sorrend legyen „Összes hozzászólás”), aztán itt válaszd ki őket – egyszerre többet is.</p>
+    <p class="tipp" id="ocrAllapot">Készíts képernyőképeket a hozzászólásokról (a sorrend legyen „Összes hozzászólás”), aztán itt válaszd ki őket – egyszerre többet is. A nevek a lenti listába kerülnek 📷 jellel, ott a × gombbal törölheted őket. Ami két képen is rajta van, csak egyszer kerül be.</p>
   </div>
   <div class="kapcs">
     <label><input type="checkbox" id="dupla" checked> Egy név csak egyszer szerepel</label>
@@ -114,7 +114,12 @@ li:last-child{border-bottom:0}
 li .sz{color:var(--soft);font-size:14px;width:2.4em;flex:none;text-align:right}
 li .nev{flex:1;overflow-wrap:anywhere}
 li.gyanus{background:var(--warn)}
-li.gyanus .nev::after{content:" – biztos név?";color:var(--soft);font-size:13px}
+li.gyanus .nev::after{content:" – " attr(data-megj);color:var(--soft);font-size:13px}
+li .kep{flex:none;font-size:14px;opacity:.75}
+#kiszurtDoboz{margin-top:8px;font-size:15px;color:var(--soft)}
+#kiszurtDoboz summary{min-height:36px;cursor:pointer}
+#kiszurt{margin:4px 0 0;padding-left:20px}
+.ocrEredmeny{font-weight:700;color:var(--plum2)}
 li button{min-height:40px;min-width:40px;padding:0;background:transparent;color:var(--soft);font-size:22px;font-weight:600}
 .urescim{padding:18px;color:var(--soft);text-align:center}
 </style>
@@ -127,6 +132,7 @@ li button{min-height:40px;min-width:40px;padding:0;background:transparent;color:
     </div>
   </div>
   <ol id="lista"></ol>
+  <details id="kiszurtDoboz" hidden><summary id="kiszurtCim"></summary><ul id="kiszurt"></ul></details>
 </section>
 
 <style>
@@ -212,17 +218,50 @@ function szemetE(s){
   if (/válasz(ok|t)?\s*(megtekintése|elrejtése)|\d+\s*válasz|összes .* megtekintése|további .* megtekintése|view .* repl|view more|^\d+\s*(shares?|comments?|megosztás|hozzászólás)$/i.test(k)) return true;
   return false;
 }
+/* Összehasonlító kulcs: kis/nagybetű, ékezet, írásjel és szóköz nem számít
+   ("Balázs Török" = "Balazs Torok" = "balázs  török."), így a képolvasás apró eltérései sem duplázzák a nevet. */
+function kulcsa(s){
+  return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('hu')
+    .replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+}
+// Két kulcs eltérése betűnyi pontossággal (egy elírt / rosszul olvasott betű = 1)
+function elteres(a, b, max){
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let elozo = Array.from({length: b.length + 1}, (_, j) => j);
+  for (let i = 1; i <= a.length; i++){
+    const sor = [i]; let legkisebb = i;
+    for (let j = 1; j <= b.length; j++){
+      sor[j] = Math.min(elozo[j] + 1, sor[j-1] + 1, elozo[j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+      if (sor[j] < legkisebb) legkisebb = sor[j];
+    }
+    if (legkisebb > max) return max + 1;
+    elozo = sor;
+  }
+  return elozo[b.length];
+}
+function hasonlit(a, b){
+  const n = Math.min(a.length, b.length);
+  if (n < 7) return false;
+  return elteres(a, b, n >= 14 ? 2 : 1) <= (n >= 14 ? 2 : 1);
+}
+let megjegyzes = new Map(), kepesek = new Set(), kiszurtak = [];
 function feldolgoz(){
   const fb = $('fbszuro').checked, dupla = $('dupla').checked;
   const darabok = ta.value.split(/[\n,;]+/).map(s => s.replace(/\s+/g,' ').trim()).filter(Boolean);
-  const latott = new Set(); nevek = []; gyanusak = new Set();
-  const kihagy = new Set($('kihagy').value.split(/[,;\n]+/).map(x => x.replace(/\s+/g,' ').trim().toLocaleLowerCase('hu')).filter(Boolean));
+  const latott = new Map(); nevek = []; gyanusak = new Set(); megjegyzes = new Map(); kiszurtak = [];
+  const kihagy = new Set($('kihagy').value.split(/[,;\n]+/).map(kulcsa).filter(Boolean));
   for (const d of darabok){
     if (fb && szemetE(d)) continue;
-    const kulcs = d.toLocaleLowerCase('hu');
-    if (kihagy.has(kulcs)) continue;
-    if (dupla && latott.has(kulcs)) continue;
-    latott.add(kulcs); nevek.push(d);
+    const kulcs = kulcsa(d);
+    if (!kulcs) continue;
+    if (kihagy.has(kulcs)) { kiszurtak.push(d + ' (kihagyandó név)'); continue; }
+    if (dupla && latott.has(kulcs)) { kiszurtak.push(d + ' (már szerepel: ' + latott.get(kulcs) + ')'); continue; }
+    if (dupla){
+      for (const [k, nev] of latott){
+        if (hasonlit(kulcs, k)) { gyanusak.add(d); megjegyzes.set(d, 'ugyanaz, mint ' + nev + '?'); break; }
+      }
+    }
+    latott.set(kulcs, d); nevek.push(d);
     if (d.split(' ').length > 4 || d.length > 40 || /[!?:)(]|https?:/.test(d) || /^\p{Ll}/u.test(d)) gyanusak.add(d);
   }
   rajzolLista();
@@ -235,15 +274,19 @@ function rajzolLista(){
   $('letszam').textContent = nevek.length + ' résztvevő';
   $('listacim').textContent = 'A sorsolás listája (' + nevek.length + ' fő)';
   $('lista').innerHTML = nevek.length
-    ? nevek.map((n,i) => '<li class="' + (gyanusak.has(n) ? 'gyanus' : '') + '"><span class="sz">' + (i+1) + '.</span><span class="nev">' + esc(n) + '</span><button data-i="' + i + '" aria-label="' + esc(n) + ' törlése">×</button></li>').join('')
+    ? nevek.map((n,i) => '<li class="' + (gyanusak.has(n) ? 'gyanus' : '') + '"><span class="sz">' + (i+1) + '.</span><span class="nev" data-megj="' + esc(megjegyzes.get(n) || 'biztos név?') + '">' + esc(n) + '</span>' + (kepesek.has(kulcsa(n)) ? '<span class="kep" title="Képernyőképről">📷</span>' : '') + '<button data-i="' + i + '" aria-label="' + esc(n) + ' törlése">×</button></li>').join('')
     : '<div class="urescim">Még nincs név a listán.</div>';
+  $('kiszurtDoboz').hidden = !kiszurtak.length;
+  $('kiszurtCim').textContent = kiszurtak.length + ' sor nem került a listára (dupla vagy kihagyandó) – megnézem';
+  $('kiszurt').innerHTML = kiszurtak.map(s => '<li>' + esc(s) + '</li>').join('');
   $('sorsol').disabled = porog || nevek.length < 2;
 }
 function torolNev(nev){
-  const k = nev.toLocaleLowerCase('hu');
+  const k = kulcsa(nev);
+  kepesek.delete(k); tarol.set('bius_kepes', JSON.stringify([...kepesek]));
   const sorok = ta.value.split('\n').map(sor => sor.split(/([,;])/).filter((d,i,a) => {
     if (d === ',' || d === ';') return true;
-    return d.replace(/\s+/g,' ').trim().toLocaleLowerCase('hu') !== k;
+    return kulcsa(d) !== k;
   }).join('').replace(/^[,;\s]+|[,;\s]+$/g,'').replace(/[,;]\s*[,;]/g, ','));
   ta.value = sorok.filter(s => s.trim()).join('\n');
   feldolgoz();
@@ -373,26 +416,27 @@ function akcioSor(s){
   return /(^|[\s·•])(tetszik|válasz|like|reply|hozzászólás|megosztás)([\s·•]|$)/.test(k) || /^(legrelevánsabb|összes hozzászólás|legújabb|most relevant|all comments|newest)/.test(k);
 }
 // Az új Facebookon a név és az időpont egy sorban van: "Antal Atom · 13h", "Kiss Anna · 2 n"
-const NEV_IDO = /^(.{2,60}?)\s*[·•.\-–,:]?\s*(\d{1,3}\s?(h|m|d|w|y|mo|min|hr|hrs|ó|p|n|é|hét|perc|óra|nap|mp|hónap)|most|just now)\.?$/i;
+const NEV_IDO = /^(.{2,60}?)\s*[·•.\-–,:]?\s*(\d{1,3}\s?(h|m|d|w|y|mo|min|hr|hrs|ó|óra|órája|p|perc|perce|n|nap|napja|é|év|éve|hét|hete|mp|hónap|hónapja)|most|just now|tegnap|yesterday)\.?$/i;
+const JELVENY = /\s*[·•]?\s*(szerző|author|top fan|legnagyobb rajongó|szerkesztve|edited|követés|follow)(?=[\s·•]|$)\s*/giu;
 function nevIdovel(s){
-  const m = s.replace(/\s*(szerző|author|top fan|legnagyobb rajongó)$/i,'').match(NEV_IDO);
+  const tiszta = s.replace(JELVENY, ' ').replace(/\s*[·•]\s*$/,'').replace(/\s+/g,' ').trim();
+  const m = tiszta.match(NEV_IDO);
   if (!m) return null;
-  const nev = m[1].replace(/[·•.\-–,:\s]+$/,'').trim();
+  const nev = m[1].replace(/^[^\p{L}]+|[^\p{L}]+$/gu,'').trim();
   if (!/^\p{Lu}/u.test(nev) || nev.split(' ').length > 5) return null;
   if (szemetE(nev) || akcioSor(nev)) return null;
   return nev;
 }
+// Képenként külön dönt: ahol van "Név · 13h" sor, ott azt használja, máshol a tartalék módszert
 function okosNevek(szoveg){
-  const sorok = szoveg.split('\n').map(x => x.replace(/\s+/g,' ').trim()).filter(Boolean);
-  const idosNevek = sorok.map(nevIdovel).filter(Boolean);
-  if (idosNevek.length) return idosNevek;
-  // tartalék: a "Válasz/Reply" sor utáni első értelmes sor
   const ki = [];
   for (const kep of szoveg.split('@@KEP@@')){
+    const sorok = kep.split('\n').map(x => x.replace(/\s+/g,' ').trim()).filter(Boolean);
+    const idosNevek = sorok.map(nevIdovel).filter(Boolean);
+    if (idosNevek.length) { ki.push(...idosNevek); continue; }
+    // tartalék: a "Válasz/Reply" sor utáni első értelmes sor
     let varunk = false;
-    for (const sor of kep.split('\n')){
-      const s = sor.replace(/\s+/g,' ').trim();
-      if (!s) continue;
+    for (const s of sorok){
       if (akcioSor(s)) { varunk = true; continue; }
       if (szemetE(s)) continue;
       if (varunk) { ki.push(s); varunk = false; }
@@ -406,7 +450,7 @@ function osszesSor(szoveg){
 window.ocrAllapot = (i, n) => { $('ocrAllapot').textContent = 'Képek olvasása… ' + i + ' / ' + n; };
 window.ocrKesz = szoveg => {
   $('kepOlvas').disabled = false;
-  $('ocrAllapot').textContent = 'Készíts képernyőképeket a hozzászólásokról (a sorrend legyen „Összes hozzászólás”), aztán itt válaszd ki őket – egyszerre többet is.';
+  if (szoveg != null) $('ocrAllapot').textContent = 'Készíts képernyőképeket a hozzászólásokról (a sorrend legyen „Összes hozzászólás”), aztán itt válaszd ki őket – egyszerre többet is. A nevek a lenti listába kerülnek 📷 jellel, ott a × gombbal törölheted őket. Ami két képen is rajta van, csak egyszer kerül be.';
   if (szoveg == null) return;
   if (szoveg.startsWith('@@HIBA@@')) { uzen('Nem sikerült beolvasni a képet'); return; }
   $('nyers').textContent = szoveg.split('@@KEP@@').join('\n――――――――\n'); $('nyersDoboz').hidden = false;
@@ -414,9 +458,27 @@ window.ocrKesz = szoveg => {
   const okos = uj.length > 0;
   if (!okos) uj = osszesSor(szoveg);
   if (!uj.length) { uzen('Nem találtam szöveget a képeken'); return; }
-  ta.value = (ta.value.trim() ? ta.value.trim() + '\n' : '') + uj.join('\n');
+  // ami már a listán van (vagy két képen is rajta volt), az nem kerül be újra
+  const meglevo = new Set(nevek.map(kulcsa)), hozzaad = [];
+  let dupla = 0;
+  for (const n of uj){
+    const k = kulcsa(n);
+    if (!k) continue;
+    if ($('dupla').checked && meglevo.has(k)) { dupla++; continue; }
+    meglevo.add(k); hozzaad.push(n); kepesek.add(k);
+  }
+  tarol.set('bius_kepes', JSON.stringify([...kepesek]));
+  const elotte = nevek.length;
+  if (hozzaad.length) ta.value = (ta.value.trim() ? ta.value.trim() + '\n' : '') + hozzaad.join('\n');
   feldolgoz();
-  uzen(uj.length + (okos ? ' név beolvasva – nézd át a listát!' : ' sor beolvasva – töröld a felesleget!'));
+  const bekerult = nevek.length - elotte;
+  const egyeb = hozzaad.length - bekerult;
+  let jelentes = uj.length + (okos ? ' név' : ' sor') + ' a képeken → ' + bekerult + ' új a listán';
+  if (dupla) jelentes += ', ' + dupla + ' már szerepelt (dupla)';
+  if (egyeb > 0) jelentes += ', ' + egyeb + ' kiszűrve (kihagyandó vagy szemét)';
+  jelentes += '. A lista most ' + nevek.length + ' fős.' + (okos ? '' : ' Töröld a felesleges sorokat!');
+  $('ocrAllapot').innerHTML = '<span class="ocrEredmeny">' + esc(jelentes) + '</span>';
+  uzen(bekerult + ' új név a listán');
 };
 if (window.Android && Android.kepOlvasas){
   $('ocrDoboz').hidden = false;
@@ -431,7 +493,7 @@ $('fbszuro').addEventListener('change', feldolgoz);
 $('sorsol').addEventListener('click', sorsol);
 $('masol').addEventListener('click', masol);
 $('lista').addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (b && !porog) torolNev(nevek[+b.dataset.i]); });
-$('urit').addEventListener('click', () => kerdez('Biztosan kiüríted a teljes névlistát?', () => { ta.value = ''; feldolgoz(); }));
+$('urit').addEventListener('click', () => kerdez('Biztosan kiüríted a teljes névlistát?', () => { ta.value = ''; kepesek = new Set(); tarol.set('bius_kepes','[]'); feldolgoz(); }));
 $('naplotorol').addEventListener('click', () => kerdez('Törlöd a sorsolási naplót? Új nyereményjátékhoz használd.', () => { naplo = []; tarol.set('bius_naplo','[]'); rajzolNaplo(); }));
 $('gyOk').addEventListener('click', () => $('nyertesAblak').classList.remove('lat'));
 $('gyTorol').addEventListener('click', () => { $('nyertesAblak').classList.remove('lat'); if (utolsoNyertes) { torolNev(utolsoNyertes); uzen(utolsoNyertes + ' törölve a listáról'); } });
@@ -440,6 +502,7 @@ $('hang').addEventListener('click', () => { hangBe = !hangBe; $('hang').textCont
 // indulás: elmentett adatok visszatöltése
 const mentett = tarol.get('bius_nevek'); if (mentett) ta.value = mentett;
 const mentettK = tarol.get('bius_kihagy'); if (mentettK) $('kihagy').value = mentettK;
+try { kepesek = new Set(JSON.parse(tarol.get('bius_kepes') || '[]')); } catch(e){ kepesek = new Set(); }
 try { naplo = JSON.parse(tarol.get('bius_naplo') || '[]'); if (!Array.isArray(naplo)) naplo = []; } catch(e){ naplo = []; }
 if (tarol.get('bius_hang') === '0'){ hangBe = false; $('hang').textContent = '🔇 Hang: ki'; $('hang').setAttribute('aria-pressed','false'); }
 feldolgoz(); rajzolNaplo();
